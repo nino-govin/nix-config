@@ -26,6 +26,8 @@
     vscode
     jetbrains.idea
     postman
+    awscli2
+    aws-sam-cli
     kubectl
     kubernetes-helm
     go

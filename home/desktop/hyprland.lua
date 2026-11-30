@@ -143,6 +143,7 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true,
 
 hl.layer_rule({ match = { namespace = "^(quickshell|status-bar|wallpaper|wallpaper-picker|floating-widgets|lock-transition)$" }, no_anim = true })
 
+hl.window_rule({ match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ match = { title = "^(Quickshell Settings|Crop profile picture)$" }, float = true })
 hl.window_rule({ match = { title = "^Crop profile picture$" }, center = true })
 hl.window_rule({ match = { class = "^pavucontrol$" },          float = true })

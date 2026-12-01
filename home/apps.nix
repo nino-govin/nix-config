@@ -19,6 +19,10 @@ let
     nativeBuildInputs = [ pkgs.makeWrapper ];
   };
 
+  moonlight-qt-6_1 =
+    (builtins.getFlake "github:NixOS/nixpkgs/cf5e76507c6e23b59f7e0ffcc7baa2a39ddd8442")
+    .legacyPackages.${pkgs.stdenv.hostPlatform.system}.moonlight-qt;
+
   aseprite-steam = pkgs.writeShellScriptBin "aseprite" ''
     export LD_LIBRARY_PATH=${
       lib.makeLibraryPath (
@@ -48,7 +52,7 @@ in
     discord-wayland
     aseprite-steam
     google-chrome
-    moonlight-qt
+    moonlight-qt-6_1
     protonup-qt
     obs-studio
     mpv

@@ -463,7 +463,7 @@ void main() {
     void kick() {
         if (const auto monitor = g_state.monitor.lock())
             g_pCompositor->scheduleFrameForMonitor(monitor);
-        else if (const auto cursorMonitor = g_pCompositor->getMonitorFromCursor())
+        if (const auto cursorMonitor = g_pCompositor->getMonitorFromCursor(); cursorMonitor && cursorMonitor != g_state.monitor.lock())
             g_pCompositor->scheduleFrameForMonitor(cursorMonitor);
         if (!g_state.lastDamage.empty())
             g_pHyprRenderer->damageBox(g_state.lastDamage);
@@ -559,6 +559,11 @@ void main() {
         s.lastDamage = damage;
     }
 
+    bool animating() {
+        const auto& s = g_state;
+        return !s.reveal.settled() || !s.zoom.settled() || !s.radius.settled() || !s.lensX.settled() || !s.lensY.settled();
+    }
+
     bool visible() {
         return shown() || g_state.reveal.value > 0.01 || !g_state.reveal.settled();
     }
@@ -587,7 +592,8 @@ void main() {
         const auto monitor = g_pHyprRenderer->m_renderData.pMonitor.lock();
         if (!monitor || !visible() || monitor != g_state.monitor.lock())
             return;
-        g_pCompositor->scheduleFrameForMonitor(monitor);
+        if (animating())
+            g_pCompositor->scheduleFrameForMonitor(monitor);
         if (!hiddenForShare())
             g_pHyprRenderer->m_renderPass.add(makeUnique<CMagnifierPassElement>(g_state.frame));
     }
@@ -797,6 +803,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     auto& l      = g_state.listeners;
     l.push_back(events.render.pre.listen([](PHLMONITOR monitor) { onRenderPre(monitor); }));
     l.push_back(events.render.stage.listen([](eRenderStage stage) { onRenderStage(stage); }));
+    l.push_back(events.input.mouse.move.listen([](Vector2D, Event::SCallbackInfo&) {
+        if (visible() && !g_state.config.pinned)
+            kick();
+    }));
     l.push_back(events.input.mouse.axis.listen([](IPointer::SAxisEvent event, Event::SCallbackInfo& info) { onAxis(event, info); }));
     l.push_back(events.gesture.pinch.begin.listen([](IPointer::SPinchBeginEvent event, Event::SCallbackInfo& info) { onPinchBegin(event, info); }));
     l.push_back(events.gesture.pinch.update.listen([](IPointer::SPinchUpdateEvent event, Event::SCallbackInfo& info) { onPinchUpdate(event, info); }));

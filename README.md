@@ -19,6 +19,7 @@ Flakes + home-manager · Hyprland configured in Lua · a hand-tuned Quickshell d
 - **A shell built for this machine.** Status bar, launcher, control and utility centers, energy and memory panels, notifications, OSD, lock screen and greeter, all in QML. Panels melt out of the screen edges as one liquid surface.
 - **Colors that follow the wallpaper.** Pick a wallpaper and the shell, GTK, Qt and kitty themes are regenerated from it.
 - **A desktop worth looking at.** Movable floating cards for clock, weather, calendar, CPU/GPU, air quality, network and disk sit right on the wallpaper.
+- **A magnifier for pixel peeping.** A live lens (<kbd>Super</kbd>+<kbd>Z</kbd>) drawn by a custom Hyprland plugin, with a color picker, coordinates and a ruler.
 - **Clawd.** A pixel-art crab lives on the desktop, jumps between widgets and acts out what Claude Code is doing in real time.
 - **Battery-aware.** Three power profiles drive CPU limits, Wi-Fi power save, the refresh rate (240 ↔ 60 Hz) and visual effects in one click, and the dGPU stays powered off until something asks for it.
 
@@ -52,7 +53,7 @@ Flakes + home-manager · Hyprland configured in Lua · a hand-tuned Quickshell d
 <br>
 <img src="docs/media/settings.png" alt="Settings" width="70%">
 
-Appearance, colors, launcher, wallpaper, bar, session, floating widgets, animations and app integrations are all editable from the shell itself. Runtime settings live outside the repo, so tweaking them never dirties the config.
+Appearance, colors, launcher, wallpaper, bar, session, floating widgets, Clawd, the magnifier, animations and app integrations are all editable from the shell itself. Runtime settings live outside the repo, so tweaking them never dirties the config.
 </details>
 
 The shell is a Hyprland port of [JAQC-shell](https://github.com/MystiaFin/JAQC-shell) by MystiaFin, extended with the energy and memory panels, the keybind cheatsheet, more desktop widgets and Clawd.
@@ -130,7 +131,7 @@ If the Quickshell greeter breaks, pick the `tuigreet` specialisation in the boot
 │   └── packages.nix              # base CLI tools available to every user (and root)
 ├── home/                         # home-manager modules
 │   ├── default.nix               # user identity, session variables
-│   ├── desktop/                  # Hyprland (+ hyprland.lua), Quickshell service, hypridle, power scripts, screenshot
+│   ├── desktop/                  # Hyprland (+ hyprland.lua, magnifier plugin), Quickshell service, hypridle, power scripts, screenshot
 │   ├── shell/                    # zsh, starship, kitty, direnv, git, ssh/keychain
 │   ├── theming.nix               # GTK, Qt (qtct), cursor
 │   ├── apps.nix                  # GUI apps, Firefox, Steam (NVIDIA) desktop entry, Aseprite
@@ -173,7 +174,7 @@ Quickshell (`PowerProfileService.qml`) runs `~/.local/bin/set-power-profile <mod
 2. stores the mode in `~/.local/share/power-profile`,
 3. applies the refresh rate and visual effects through `hyprctl eval`.
 
-The `adaptive-refresh-rate` user timer runs every 10 s and switches between 240 Hz and 60 Hz depending on the charger, but only in the `balanced` profile and never while osu!/wine is running. auto-cpufreq also limits battery charge to 20–80 %.
+The `adaptive-refresh-rate` user timer runs every 10 s and switches between 240 Hz and 60 Hz depending on the charger (it only touches the monitor when the rate has to change), but only in the `balanced` profile and never while osu!/wine is running. auto-cpufreq also limits battery charge to 20–80 %.
 </details>
 
 <details>
@@ -185,6 +186,28 @@ The `adaptive-refresh-rate` user timer runs every 10 s and switches between 240 
 - hypridle: screen off after 2 min, lock after 3 min (Quickshell lock screen), suspend after 10 min.
 - greetd starts a minimal Hyprland (`modules/desktop/greeter.nix`) that runs `home/quickshell/greeter.qml`. Its state (avatar, last session) lives in `/var/lib/jaqc-greeter`. The greeter reads the QML straight from `/etc/nixos`, so the repo must stay at that path.
 - Clawd: `modules/desktop/clawd.nix` installs `clawd-hook` and registers it in the Claude Code managed settings. The hook keeps one file per session under `$XDG_RUNTIME_DIR/clawd` and merges them into `state.json` (most urgent session wins, dead sessions are dropped by PID), which `ClawdService.qml` watches. Try `qs ipc call crab perform umbrella` or `qs ipc call crab perch balloon` (also `jump`, `climb`, `grapple`, `dangle`).
+</details>
+
+<details>
+<summary><b>Magnifier plugin</b></summary>
+
+A screen-space layer can't magnify the screen without capturing itself, so the lens is a Hyprland plugin (`home/desktop/hyprland-magnifier/`, built with `hyprlandPlugins.mkHyprlandPlugin` and loaded by home-manager). It adds a render pass element at `RENDER_LAST_MOMENT` that copies the frame around the cursor and draws the lens with its own GLES shader: sharp center, fisheye and chromatic aberration toward the rim, pixel grid above 6×.
+
+| Keys | Action |
+| --- | --- |
+| <kbd>Super</kbd>+<kbd>Z</kbd> | Open / close |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Pin the lens in place / follow the cursor |
+| <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> | Lens beside the cursor / on the cursor |
+| <kbd>Super</kbd>+scroll or pinch | Zoom (1.5–16×) |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+scroll or pinch | Lens size |
+| <kbd>Super</kbd>+<kbd>C</kbd> (lens open) | Copy the hex color under the lens center |
+| <kbd>Super</kbd>+<kbd>R</kbd> (lens open) | Set / clear a ruler anchor, measured to the cursor |
+
+- The plugin owns the open, pinned and placement state. Binds call `hl.plugin.magnifier.toggle()`, `togglePin()` and `togglePlacement()` directly; `hyprctl magnifier toggle|togglePin|togglePlacement|state` does the same from a shell.
+- `MagnifierService.qml` pushes the settings (zoom, size, optics, tools, theme rim color, lock state, power profile) with `hyprctl magnifier set key=value…` and mirrors the plugin state from `$XDG_RUNTIME_DIR/hypr-magnifier-state`. The economy profile turns optics and animation off.
+- It only redraws while something moves: springs animating, pointer motion, or another surface repainting. The color is read back asynchronously (PBO + fence), so the GPU never stalls.
+- The lens hides itself during screen sharing; the `screenshot` script suspends it around `grim`.
+- Plugin changes need `rebuild` and a new Hyprland session. Hot-reloading it with `hyprctl plugin` can crash the compositor.
 </details>
 
 ## Reusing this config

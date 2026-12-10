@@ -14,6 +14,7 @@ let
     name = "adaptive-refresh-rate";
     runtimeInputs = [
       hyprctl
+      pkgs.gnugrep
       pkgs.procps
     ];
     text = ''
@@ -24,14 +25,16 @@ let
         exit 0
       fi
 
+      rate=${toString host.monitor.refresh.min}
+      rule='${host.monitorLua host.monitor.refresh.min}'
       for ac in /sys/class/power_supply/AC*/online /sys/class/power_supply/ADP*/online; do
         if [ -f "$ac" ] && [ "$(cat "$ac")" = 1 ]; then
-          hyprctl eval '${host.monitorLua host.monitor.refresh.max}'
-          exit 0
+          rate=${toString host.monitor.refresh.max}
+          rule='${host.monitorLua host.monitor.refresh.max}'
         fi
       done
 
-      hyprctl eval '${host.monitorLua host.monitor.refresh.min}'
+      hyprctl monitors | grep -q "${host.monitor.resolution}@$rate\.[0-9]* at " || hyprctl eval "$rule"
     '';
   };
 

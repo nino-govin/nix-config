@@ -1,4 +1,4 @@
-import Quickshell.Io
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import "../../components/common"
@@ -17,7 +17,7 @@ Item {
         { label: "Sleep", icon: Icons.sleep,
             command: ["systemctl", "suspend"], danger: false },
         { label: "Logout", icon: Icons.logout,
-            command: ["hyprshutdown"], danger: false }
+            command: ["systemd-run", "--user", "--scope", "--collect", "hyprshutdown"], danger: false }
     ]
 
     ColumnLayout {
@@ -142,8 +142,7 @@ Item {
                             LockState.lock();
                             return;
                         }
-                        actionProcess.command = actionButton.modelData.command;
-                        actionProcess.running = true;
+                        Quickshell.execDetached(actionButton.modelData.command);
                     }
                 }
             }
@@ -158,6 +157,4 @@ Item {
         externalHovered: OverlayState.statusBarHovered
         onDismissRequested: OverlayState.hidePowerMenu()
     }
-
-    Process { id: actionProcess }
 }

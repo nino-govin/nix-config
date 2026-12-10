@@ -42,9 +42,15 @@ let
         mv -f "$dir/state.json.tmp" "$dir/state.json"
       }
 
-      locked_aggregate() {
+      # Hooks run concurrently (parallel tool calls), so every write to
+      # $sessions and state.json must happen while holding this lock.
+      lock() {
         exec 9>"$dir/lock"
         flock -w 2 9 || exit 0
+      }
+
+      locked_aggregate() {
+        lock
         aggregate
       }
 
@@ -89,8 +95,9 @@ let
           esac
           ;;
         SessionEnd)
+          lock
           rm -f "$file"
-          locked_aggregate
+          aggregate
           exit 0
           ;;
         *) exit 0 ;;
@@ -112,13 +119,14 @@ let
         read -r _ pid _ <<<"''${stat##*) }"
       done
 
+      lock
       jq -n --arg state "$state" --arg tool "$tool" --arg cwd "$cwd" \
         --argjson claudePid "$claude_pid" --argjson kittyPid "$kitty_pid" \
         --argjson updated "$(date +%s%3N)" \
         '{state: $state, tool: $tool, cwd: $cwd, claudePid: $claudePid,
           kittyPid: $kittyPid, updated: $updated}' >"$file.tmp"
       mv -f "$file.tmp" "$file"
-      locked_aggregate
+      aggregate
     '';
   };
 

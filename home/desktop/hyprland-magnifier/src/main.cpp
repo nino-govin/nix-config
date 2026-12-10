@@ -656,7 +656,7 @@ void main() {
         for (const auto& part : parts)
             text += (text.empty() ? "" : "   ") + part;
 
-        const int size = (int)std::round(11 * f.scale);
+        const int size = (int)std::round(13 * f.scale);
         if (text != s.labelText || size != s.labelSize) {
             s.labelText    = text;
             s.labelSize    = size;

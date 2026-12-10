@@ -69,6 +69,32 @@ Column {
     SettingsGroup {
         SettingsToggleRow {
             width: parent.width
+            title: "Color picker"
+            detail: "Show the hex color under the lens center; Super+C copies it"
+            checked: SettingsService.draftValue("magnifierPicker")
+            showSeparator: true
+            onToggleRequested: SettingsService.setDraftValue("magnifierPicker", !checked)
+        }
+        SettingsToggleRow {
+            width: parent.width
+            title: "Coordinates"
+            detail: "Show the position of the pixel under the lens center"
+            checked: SettingsService.draftValue("magnifierCoordinates")
+            showSeparator: true
+            onToggleRequested: SettingsService.setDraftValue("magnifierCoordinates", !checked)
+        }
+        SettingsToggleRow {
+            width: parent.width
+            title: "Ruler"
+            detail: "Super+R sets an anchor and measures to the cursor; press again to clear"
+            checked: SettingsService.draftValue("magnifierRuler")
+            onToggleRequested: SettingsService.setDraftValue("magnifierRuler", !checked)
+        }
+    }
+
+    SettingsGroup {
+        SettingsToggleRow {
+            width: parent.width
             title: "Hide in screenshots"
             detail: "Keep the lens out of screenshots, recordings and screen sharing"
             checked: SettingsService.draftValue("magnifierHideInScreenshots")

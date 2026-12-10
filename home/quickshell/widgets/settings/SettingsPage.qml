@@ -27,7 +27,7 @@ Item {
         session: { title: "Session", description: "Configure automatic lock and suspend after periods of inactivity." },
         widgets: { title: "Floating widgets", description: "Control desktop-only visibility, placement, scale, opacity, and cards." },
         clawd: { title: "Clawd", description: "Tune the Claude Code crab: size, activity, and the volume of each kind of sound." },
-        magnifier: { title: "Magnifier", description: "Shape the lens: placement, zoom, size, optics, and screenshot behavior." },
+        magnifier: { title: "Magnifier", description: "Shape the lens: placement, zoom, size, optics, developer tools, and screenshot behavior." },
         animations: { title: "Animations", description: "Tune motion style and duration for each part of the shell." },
         integrations: { title: "Integrations", description: "Keep supported applications in sync with the current shell palette." },
         about: { title: "About", description: "Inspect the running setup, open the config, reload, or reset settings." }

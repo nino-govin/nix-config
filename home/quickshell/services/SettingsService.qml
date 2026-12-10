@@ -117,6 +117,9 @@ Singleton {
         magnifierAberration: 0.5,
         magnifierHideInScreenshots: true,
         magnifierPixelGrid: true,
+        magnifierPicker: true,
+        magnifierCoordinates: true,
+        magnifierRuler: true,
 
         // Integrations
         terminalIntegration: false,
@@ -254,6 +257,9 @@ Singleton {
     property real magnifierAberration: defaults.magnifierAberration
     property bool magnifierHideInScreenshots: defaults.magnifierHideInScreenshots
     property bool magnifierPixelGrid: defaults.magnifierPixelGrid
+    property bool magnifierPicker: defaults.magnifierPicker
+    property bool magnifierCoordinates: defaults.magnifierCoordinates
+    property bool magnifierRuler: defaults.magnifierRuler
 
     // Integrations
     property bool terminalIntegration: defaults.terminalIntegration

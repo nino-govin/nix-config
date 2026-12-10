@@ -1,18 +1,24 @@
 #include <hyprland/src/Compositor.hpp>
+#include <hyprland/src/devices/IKeyboard.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/helpers/Monitor.hpp>
+#include <hyprland/src/managers/SeatManager.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/pass/PassElement.hpp>
+#include <hyprland/src/render/pass/TexPassElement.hpp>
 
 #include <GLES3/gl32.h>
+#include <xkbcommon/xkbcommon.h>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <format>
+#include <optional>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -66,6 +72,9 @@ namespace {
         bool                 hideOnShare = true;
         bool                 suspended   = false;
         bool                 locked      = false;
+        bool                 picker      = true;
+        bool                 coords      = true;
+        bool                 ruler       = true;
         double               zoom        = 2.5;
         double               radius      = 150;
         double               fisheye     = 0.5;
@@ -88,6 +97,12 @@ namespace {
         double               reveal      = 0;
         bool                 reticle     = false;
         std::array<float, 4> rim         = {};
+        bool                 pick        = false;
+        std::optional<Vector2D> anchor;
+        Vector2D             cursor;
+        SP<Render::ITexture> text;
+        CBox                 labelBox, swatchBox, textBox;
+        std::array<float, 4> swatch      = {};
     };
 
     struct SState {
@@ -105,6 +120,14 @@ namespace {
         std::chrono::steady_clock::time_point   lastStep = std::chrono::steady_clock::now();
         std::chrono::steady_clock::time_point   lastLocalChange;
         SFrame                                  frame;
+        std::optional<Vector2D>                 anchor;
+        std::array<uint8_t, 3>                  color{};
+        bool                                    hasColor = false, colorChanged = false, followUp = false, copied = false;
+        std::string                             labelText;
+        int                                     labelSize = 0;
+        SP<Render::ITexture>                    labelTexture;
+        wl_event_source*                        copyTimer = nullptr;
+        std::vector<uint32_t>                   heldKeys;
         std::vector<CHyprSignalListener>        listeners;
         SP<SHyprCtlCommand>                     command;
     };
@@ -113,9 +136,15 @@ namespace {
 
     struct SGl {
         GLuint program = 0, vao = 0, fbo = 0, texture = 0;
+        bool   failed  = false;
         int    textureSize = 0;
         GLint  uRect = -1, uKind = -1, uItemSize = -1, uCenter = -1, uTexSize = -1, uRadius = -1, uZoom = -1, uFisheye = -1, uAberration = -1, uGrid = -1,
-              uRim = -1, uOpacity = -1, uFlip = -1, uSampler = -1, uRing = -1;
+              uRim = -1, uOpacity = -1, uFlip = -1, uSampler = -1, uRing = -1, uColor = -1, uPointA = -1, uPointB = -1, uPick = -1;
+        std::array<GLuint, 3>   pbo{};
+        std::array<GLsync, 3>   fences{};
+        std::array<uint64_t, 3> sequence{};
+        uint64_t                nextSequence = 1, appliedSequence = 0;
+        size_t                  pboIndex     = 0;
     } g_gl;
 
     const char* VERTEX_SOURCE = R"(#version 300 es
@@ -146,6 +175,10 @@ uniform vec4 uRim;
 uniform float uOpacity;
 uniform float uFlip;
 uniform float uRing;
+uniform vec4 uColor;
+uniform vec2 uPointA;
+uniform vec2 uPointB;
+uniform float uPick;
 
 vec2 texUv(vec2 offset, float scale) {
     vec2 texel = (uCenter + offset * scale) / uTexSize;
@@ -159,8 +192,35 @@ float gridLine(vec2 offset) {
     return 1.0 - clamp(min(cell.x, cell.y), 0.0, 1.0);
 }
 
+float roundedBox(vec2 p, vec2 bounds, float r) {
+    vec2 q = abs(p) - bounds + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
 void main() {
     vec2 point = (vUv - 0.5) * uItemSize;
+
+    if (uKind == 2 || uKind == 3) {
+        float corner = uKind == 2 ? uItemSize.y * 0.5 - 1.0 : uItemSize.y * 0.25;
+        float d = roundedBox(point, uItemSize * 0.5 - 1.0, corner);
+        float fill = 1.0 - smoothstep(-0.5, 0.5, d);
+        float border = (1.0 - smoothstep(0.0, 1.0, abs(d + 0.75) - 0.25)) * fill;
+        vec4 base = uKind == 2 ? vec4(vec3(0.07, 0.07, 0.09) * 0.88, 0.88) : vec4(uColor.rgb, 1.0);
+        vec4 rim = vec4(uRim.rgb, 1.0) * (uKind == 2 ? 0.55 : 0.9);
+        fragColor = mix(base * fill, rim, border) * uOpacity;
+        return;
+    }
+
+    if (uKind == 4) {
+        vec2 pa = point - uPointA;
+        vec2 ba = uPointB - uPointA;
+        float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+        float d = min(length(pa - ba * h), min(length(point - uPointA), length(point - uPointB)) - 2.5);
+        float core = 1.0 - smoothstep(0.6, 1.6, d);
+        float halo = 1.0 - smoothstep(1.6, 2.8, d);
+        fragColor = mix(vec4(0.0, 0.0, 0.0, 0.45) * halo, vec4(uRim.rgb, 1.0), core) * uOpacity;
+        return;
+    }
 
     if (uKind == 1) {
         float ring = abs(length(point) - uRing);
@@ -190,6 +250,16 @@ void main() {
     );
 
     color = mix(color, vec3(0.5), uGrid * gridLine(offset) * (1.0 - edge));
+
+    if (uPick > 0.0) {
+        vec2 texel = uCenter + offset;
+        vec2 cell = texel - floor(uCenter);
+        vec2 margin = min(cell, 1.0 - cell) / max(fwidth(texel), vec2(1e-4));
+        bool within = all(greaterThanEqual(cell, vec2(0.0))) && all(lessThan(cell, vec2(1.0)));
+        float outline = within ? 1.0 - clamp(min(margin.x, margin.y) - 1.0, 0.0, 1.0) : 0.0;
+        vec3 contrast = dot(color, vec3(0.299, 0.587, 0.114)) > 0.5 ? vec3(0.0) : vec3(1.0);
+        color = mix(color, contrast, outline * uPick);
+    }
     color *= 1.0 - 0.28 * smoothstep(0.72, 1.0, distance);
 
     float gloss = smoothstep(0.62, 0.97, distance) * max(dot(direction, normalize(vec2(-0.6, -0.8))), 0.0);
@@ -221,13 +291,15 @@ void main() {
     }
 
     bool ensureGl() {
-        if (g_gl.program)
-            return true;
+        if (g_gl.program || g_gl.failed)
+            return !g_gl.failed;
 
         const GLuint vertex   = compile(GL_VERTEX_SHADER, VERTEX_SOURCE);
         const GLuint fragment = compile(GL_FRAGMENT_SHADER, FRAGMENT_SOURCE);
-        if (!vertex || !fragment)
+        if (!vertex || !fragment) {
+            g_gl.failed = true;
             return false;
+        }
 
         g_gl.program = glCreateProgram();
         glAttachShader(g_gl.program, vertex);
@@ -252,10 +324,20 @@ void main() {
         g_gl.uFlip       = loc("uFlip");
         g_gl.uSampler    = loc("uSampler");
         g_gl.uRing       = loc("uRing");
+        g_gl.uColor      = loc("uColor");
+        g_gl.uPointA     = loc("uPointA");
+        g_gl.uPointB     = loc("uPointB");
+        g_gl.uPick       = loc("uPick");
 
         glGenVertexArrays(1, &g_gl.vao);
         glGenFramebuffers(1, &g_gl.fbo);
         glGenTextures(1, &g_gl.texture);
+        glGenBuffers(g_gl.pbo.size(), g_gl.pbo.data());
+        for (const GLuint pbo : g_gl.pbo) {
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo);
+            glBufferData(GL_PIXEL_PACK_BUFFER, 4, nullptr, GL_STREAM_READ);
+        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         return true;
     }
 
@@ -325,6 +407,19 @@ void main() {
             const int dstY   = TOP_AT_ZERO ? 0 : g_gl.textureSize - size;
             glBlitFramebuffer(originX, glY, originX + size, glY + size, 0, dstY, size, dstY + size, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
+            if (f.pick && !g_gl.fences[g_gl.pboIndex]) {
+                const int pickX = (int)std::floor(sourcePx.x) - originX;
+                const int row   = (int)std::floor(sourcePx.y) - originY;
+                const int pickY = TOP_AT_ZERO ? row : dstY + size - 1 - row;
+                glBindFramebuffer(GL_READ_FRAMEBUFFER, g_gl.fbo);
+                glBindBuffer(GL_PIXEL_PACK_BUFFER, g_gl.pbo[g_gl.pboIndex]);
+                glReadPixels(pickX, pickY, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+                glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+                g_gl.fences[g_gl.pboIndex]   = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+                g_gl.sequence[g_gl.pboIndex] = g_gl.nextSequence++;
+                g_gl.pboIndex                = (g_gl.pboIndex + 1) % g_gl.pbo.size();
+            }
+
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, prevDraw);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, prevRead);
             glViewport(0, 0, (int)fbSize.x, (int)fbSize.y);
@@ -343,7 +438,23 @@ void main() {
             glUniform1f(g_gl.uTexSize, g_gl.textureSize);
             glUniform1f(g_gl.uFlip, TOP_AT_ZERO ? 0.0F : 1.0F);
             glUniform4fv(g_gl.uRim, 1, f.rim.data());
-            glUniform1f(g_gl.uOpacity, std::clamp(f.reveal, 0.0, 1.0));
+            const float opacity = std::clamp(f.reveal, 0.0, 1.0);
+            glUniform1f(g_gl.uOpacity, opacity);
+
+            if (f.anchor) {
+                const Vector2D a    = local(*f.anchor);
+                const Vector2D b    = local(f.cursor);
+                const double   pad  = 6 * f.scale;
+                const CBox     box{std::min(a.x, b.x) - pad, std::min(a.y, b.y) - pad, std::abs(a.x - b.x) + 2 * pad, std::abs(a.y - b.y) + 2 * pad};
+                const Vector2D mid  = {box.x + box.w / 2, box.y + box.h / 2};
+                const auto     rect = ndcRect(box, fbSize);
+                glUniform4fv(g_gl.uRect, 1, rect.data());
+                glUniform1i(g_gl.uKind, 4);
+                glUniform2f(g_gl.uItemSize, box.w, box.h);
+                glUniform2f(g_gl.uPointA, a.x - mid.x, a.y - mid.y);
+                glUniform2f(g_gl.uPointB, b.x - mid.x, b.y - mid.y);
+                glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            }
 
             if (f.reticle) {
                 const double ring = (f.extent + 3) * f.scale;
@@ -370,8 +481,23 @@ void main() {
                 glUniform1f(g_gl.uFisheye, f.fisheye);
                 glUniform1f(g_gl.uAberration, f.aberration);
                 glUniform1f(g_gl.uGrid, f.gridAlpha);
+                glUniform1f(g_gl.uPick, f.pick && f.zoom >= 3 ? 1.0F : 0.0F);
                 glUniform1f(g_gl.uOpacity, 1.0F);
                 glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            }
+
+            if (f.text) {
+                glUniform1f(g_gl.uOpacity, opacity);
+                for (const auto& [kind, box] : {std::pair{2, f.labelBox}, std::pair{3, f.swatchBox}}) {
+                    if (box.empty())
+                        continue;
+                    const auto rect = ndcRect(box, fbSize);
+                    glUniform4fv(g_gl.uRect, 1, rect.data());
+                    glUniform1i(g_gl.uKind, kind);
+                    glUniform2f(g_gl.uItemSize, box.w, box.h);
+                    glUniform4fv(g_gl.uColor, 1, f.swatch.data());
+                    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+                }
             }
 
             glBindTexture(GL_TEXTURE_2D, prevTexture);
@@ -477,6 +603,91 @@ void main() {
         s.reveal.damping  = shown() ? 30 : 41;
     }
 
+    void collectColor() {
+        auto& s        = g_state;
+        s.colorChanged = false;
+        for (size_t i = 0; i < g_gl.fences.size(); i++) {
+            if (!g_gl.fences[i])
+                continue;
+            const GLenum status = glClientWaitSync(g_gl.fences[i], 0, 0);
+            if (status != GL_ALREADY_SIGNALED && status != GL_CONDITION_SATISFIED)
+                continue;
+            glDeleteSync(g_gl.fences[i]);
+            g_gl.fences[i] = nullptr;
+            if (g_gl.sequence[i] < g_gl.appliedSequence)
+                continue;
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, g_gl.pbo[i]);
+            if (const auto* data = (const uint8_t*)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 4, GL_MAP_READ_BIT)) {
+                const std::array<uint8_t, 3> color{data[0], data[1], data[2]};
+                s.colorChanged       = s.colorChanged || !s.hasColor || color != s.color;
+                s.color              = color;
+                s.hasColor           = true;
+                g_gl.appliedSequence = g_gl.sequence[i];
+                glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+            }
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        }
+    }
+
+    bool pendingColor() {
+        return std::ranges::any_of(g_gl.fences, [](GLsync fence) { return fence != nullptr; });
+    }
+
+    std::string hexColor() {
+        return std::format("#{:02X}{:02X}{:02X}", g_state.color[0], g_state.color[1], g_state.color[2]);
+    }
+
+    void layoutLabel() {
+        auto&                    s = g_state;
+        auto&                    f = s.frame;
+        std::vector<std::string> parts;
+        const bool               swatch = f.pick && s.hasColor;
+        if (swatch)
+            parts.push_back(s.copied ? "Copied " + hexColor() : hexColor());
+        if (s.config.coords && shown())
+            parts.push_back(std::format("{}, {}", (int)std::floor(f.source.x), (int)std::floor(f.source.y)));
+        if (f.anchor) {
+            const int dx = std::abs((int)std::floor(f.cursor.x) - (int)std::floor(f.anchor->x));
+            const int dy = std::abs((int)std::floor(f.cursor.y) - (int)std::floor(f.anchor->y));
+            parts.push_back(std::format("{} \u00d7 {}  {:.1f}", dx, dy, std::hypot(dx, dy)));
+        }
+
+        std::string text;
+        for (const auto& part : parts)
+            text += (text.empty() ? "" : "   ") + part;
+
+        const int size = (int)std::round(11 * f.scale);
+        if (text != s.labelText || size != s.labelSize) {
+            s.labelText    = text;
+            s.labelSize    = size;
+            s.labelTexture = text.empty() ? nullptr : g_pHyprRenderer->renderText(text, CHyprColor{0.93, 0.94, 0.96, 1.0}, size, false, "monospace", 0, 500);
+        }
+
+        f.text = s.labelTexture;
+        if (!f.text)
+            return;
+
+        const Vector2D textSize = f.text->m_size;
+        const double   padX     = 10 * f.scale;
+        const double   padY     = 5 * f.scale;
+        const double   gap      = 7 * f.scale;
+        const double   chip     = swatch ? textSize.y : 0;
+        const double   width    = padX * 2 + textSize.x + (swatch ? chip + gap : 0);
+        const double   height   = textSize.y + padY * 2;
+        const Vector2D lensPx   = (f.lens - f.monitorPos) * f.scale;
+        const double   reach    = (f.radius * std::max(f.reveal, 0.0) + 10) * f.scale;
+        const double   margin   = 4 * f.scale;
+        double         y        = lensPx.y + reach;
+        if (y + height > f.pixelSize.y - margin)
+            y = lensPx.y - reach - height;
+        const double x = std::clamp(lensPx.x - width / 2, margin, std::max(margin, f.pixelSize.x - width - margin));
+
+        f.labelBox  = {x, y, width, height};
+        f.swatchBox = swatch ? CBox{x + padX, y + padY, chip, chip} : CBox{};
+        f.textBox   = {x + padX + (swatch ? chip + gap : 0), y + padY, textSize.x, textSize.y};
+        f.swatch    = {s.color[0] / 255.0F, s.color[1] / 255.0F, s.color[2] / 255.0F, 1.0F};
+    }
+
     void step(PHLMONITOR monitor) {
         auto&      s   = g_state;
         const auto now = std::chrono::steady_clock::now();
@@ -545,14 +756,31 @@ void main() {
         f.reveal     = s.reveal.value;
         f.reticle    = follow && shown() && !hiddenForShare();
         f.rim        = s.config.rim;
+        f.cursor     = cursor;
+        f.pick       = s.config.picker && shown();
+        f.anchor     = s.config.ruler && shown() ? s.anchor : std::nullopt;
+
+        layoutLabel();
 
         const double half = radius * std::max(1.0, s.reveal.value) + SHADOW_MARGIN + 4;
         const double ring = extent + 8;
-        const double x0   = std::min(f.lens.x - half, source.x - ring);
-        const double y0   = std::min(f.lens.y - half, source.y - ring);
-        const double x1   = std::max(f.lens.x + half, source.x + ring);
-        const double y1   = std::max(f.lens.y + half, source.y + ring);
-        const CBox   damage{x0, y0, x1 - x0, y1 - y0};
+        double       x0   = std::min(f.lens.x - half, source.x - ring);
+        double       y0   = std::min(f.lens.y - half, source.y - ring);
+        double       x1   = std::max(f.lens.x + half, source.x + ring);
+        double       y1   = std::max(f.lens.y + half, source.y + ring);
+        const auto   include = [&](const Vector2D& a, const Vector2D& b) {
+            x0 = std::min({x0, a.x - 8, b.x - 8});
+            y0 = std::min({y0, a.y - 8, b.y - 8});
+            x1 = std::max({x1, a.x + 8, b.x + 8});
+            y1 = std::max({y1, a.y + 8, b.y + 8});
+        };
+        if (f.anchor)
+            include(*f.anchor, cursor);
+        if (f.text) {
+            const auto global = [&](double x, double y) { return Vector2D{x, y} / f.scale + f.monitorPos; };
+            include(global(f.labelBox.x, f.labelBox.y), global(f.labelBox.x + f.labelBox.w, f.labelBox.y + f.labelBox.h));
+        }
+        const CBox damage{x0, y0, x1 - x0, y1 - y0};
         g_pHyprRenderer->damageBox(damage);
         if (!s.lastDamage.empty())
             g_pHyprRenderer->damageBox(s.lastDamage);
@@ -583,6 +811,7 @@ void main() {
             return;
 
         g_state.monitor = monitor;
+        collectColor();
         step(monitor);
     }
 
@@ -592,10 +821,17 @@ void main() {
         const auto monitor = g_pHyprRenderer->m_renderData.pMonitor.lock();
         if (!monitor || !visible() || monitor != g_state.monitor.lock())
             return;
-        if (animating())
+        auto&      s       = g_state;
+        const bool collect = s.frame.pick && (!s.followUp || s.colorChanged || pendingColor());
+        s.followUp         = !animating() && collect;
+        if (animating() || collect)
             g_pCompositor->scheduleFrameForMonitor(monitor);
-        if (!hiddenForShare())
-            g_pHyprRenderer->m_renderPass.add(makeUnique<CMagnifierPassElement>(g_state.frame));
+        if (hiddenForShare())
+            return;
+        g_pHyprRenderer->m_renderPass.add(makeUnique<CMagnifierPassElement>(s.frame));
+        if (s.frame.text)
+            g_pHyprRenderer->m_renderPass.add(makeUnique<CTexPassElement>(CTexPassElement::SRenderData{
+                .tex = s.frame.text, .box = s.frame.textBox, .a = (float)std::clamp(s.frame.reveal, 0.0, 1.0)}));
     }
 
     bool modifierHeld(uint32_t modifier) {
@@ -631,8 +867,10 @@ void main() {
 
     void toggle() {
         g_state.config.active = !g_state.config.active;
-        if (!g_state.config.active)
+        if (!g_state.config.active) {
             g_state.config.pinned = false;
+            g_state.anchor.reset();
+        }
         commit();
     }
 
@@ -692,6 +930,15 @@ void main() {
             try {
                 if (key == "locked")
                     c.locked = parseBool(value);
+                else if (key == "picker")
+                    c.picker = parseBool(value);
+                else if (key == "coords")
+                    c.coords = parseBool(value);
+                else if (key == "ruler") {
+                    c.ruler = parseBool(value);
+                    if (!c.ruler)
+                        g_state.anchor.reset();
+                }
                 else if (key == "centered" && !recentlyChangedLocally())
                     c.centered = parseBool(value);
                 else if (key == "optics")
@@ -732,6 +979,57 @@ void main() {
         applyTargets();
         kick();
         return "ok";
+    }
+
+    int onCopyTimer(void*) {
+        g_state.copied = false;
+        kick();
+        return 0;
+    }
+
+    void copyColor() {
+        auto& s = g_state;
+        if (!s.hasColor)
+            return;
+        HyprlandAPI::invokeHyprctlCommand("eval", std::format("hl.exec_cmd(\"wl-copy '{}'\")", hexColor()));
+        s.copied = true;
+        if (!s.copyTimer)
+            s.copyTimer = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, onCopyTimer, nullptr);
+        wl_event_source_timer_update(s.copyTimer, 1200);
+        kick();
+    }
+
+    void toggleAnchor() {
+        auto& s = g_state;
+        if (s.anchor)
+            s.anchor.reset();
+        else
+            s.anchor = g_pInputManager->getMouseCoordsInternal();
+        kick();
+    }
+
+    void onKey(IKeyboard::SKeyEvent event, Event::SCallbackInfo& info) {
+        auto&      s    = g_state;
+        const auto held = std::ranges::find(s.heldKeys, event.keycode);
+        if (event.state == WL_KEYBOARD_KEY_STATE_RELEASED) {
+            if (held != s.heldKeys.end()) {
+                s.heldKeys.erase(held);
+                info.cancelled = true;
+            }
+            return;
+        }
+        const auto keyboard = g_pSeatManager->m_keyboard.lock();
+        if (!shown() || !keyboard || !keyboard->m_xkbState || !modifierHeld(HL_MODIFIER_META))
+            return;
+        const auto sym = xkb_keysym_to_lower(xkb_state_key_get_one_sym(keyboard->m_xkbState, event.keycode + 8));
+        if (sym == XKB_KEY_c && s.config.picker)
+            copyColor();
+        else if (sym == XKB_KEY_r && s.config.ruler)
+            toggleAnchor();
+        else
+            return;
+        info.cancelled = true;
+        s.heldKeys.push_back(event.keycode);
     }
 
     void onAxis(IPointer::SAxisEvent event, Event::SCallbackInfo& info) {
@@ -804,9 +1102,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     l.push_back(events.render.pre.listen([](PHLMONITOR monitor) { onRenderPre(monitor); }));
     l.push_back(events.render.stage.listen([](eRenderStage stage) { onRenderStage(stage); }));
     l.push_back(events.input.mouse.move.listen([](Vector2D, Event::SCallbackInfo&) {
-        if (visible() && !g_state.config.pinned)
+        if (visible() && (!g_state.config.pinned || g_state.anchor))
             kick();
     }));
+    l.push_back(events.input.keyboard.key.listen([](IKeyboard::SKeyEvent event, Event::SCallbackInfo& info) { onKey(event, info); }));
     l.push_back(events.input.mouse.axis.listen([](IPointer::SAxisEvent event, Event::SCallbackInfo& info) { onAxis(event, info); }));
     l.push_back(events.gesture.pinch.begin.listen([](IPointer::SPinchBeginEvent event, Event::SCallbackInfo& info) { onPinchBegin(event, info); }));
     l.push_back(events.gesture.pinch.update.listen([](IPointer::SPinchUpdateEvent event, Event::SCallbackInfo& info) { onPinchUpdate(event, info); }));
@@ -830,6 +1129,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
 APICALL EXPORT void PLUGIN_EXIT() {
     g_state.listeners.clear();
+    if (g_state.copyTimer)
+        wl_event_source_remove(g_state.copyTimer);
     g_pHyprRenderer->m_renderPass.removeAllOfType("CMagnifierPassElement");
     if (!g_state.lastDamage.empty())
         g_pHyprRenderer->damageBox(g_state.lastDamage);

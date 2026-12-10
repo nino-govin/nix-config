@@ -23,6 +23,9 @@ Singleton {
         + " fisheye=" + SettingsService.magnifierFisheye
         + " aberration=" + SettingsService.magnifierAberration
         + " grid=" + SettingsService.magnifierPixelGrid
+        + " picker=" + SettingsService.magnifierPicker
+        + " coords=" + SettingsService.magnifierCoordinates
+        + " ruler=" + SettingsService.magnifierRuler
         + " hideOnShare=" + SettingsService.magnifierHideInScreenshots
         + " optics=" + !economy
         + " animate=" + (!economy && !SettingsService.reduceMotion)

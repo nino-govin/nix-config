@@ -115,6 +115,9 @@ end
 
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Workspaces: Next" })
 hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), { description = "Workspaces: Previous" })
+hl.bind(mod .. " + Z",         hl.dsp.exec_cmd("qs ipc call magnifier toggle"), { description = "Shell: Magnifier" })
+hl.bind(mod .. " + SHIFT + Z", hl.dsp.exec_cmd("qs ipc call magnifier togglePin"), { description = "Magnifier: Pin / follow" })
+hl.bind(mod .. " + ALT + Z",   hl.dsp.exec_cmd("qs ipc call magnifier togglePlacement"), { description = "Magnifier: Beside / on cursor" })
 
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("screenshot area"), { description = "Shell: Screenshot area" })
 hl.bind("Print",               hl.dsp.exec_cmd("screenshot screen"), { description = "Shell: Screenshot screen" })

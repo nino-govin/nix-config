@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   host,
   ...
 }:
@@ -15,6 +16,7 @@ in
     package = null;
     portalPackage = null;
     xwayland.enable = true;
+    plugins = [ (pkgs.callPackage ./hyprland-magnifier/package.nix { }) ];
 
     systemd = {
       enable = true;

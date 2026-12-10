@@ -109,6 +109,15 @@ Singleton {
         clawdVolumeStunts: 70,
         clawdVolumeAmbient: 50,
 
+        // Magnifier
+        magnifierPlacement: "beside",
+        magnifierRadius: 150,
+        magnifierZoom: 2.5,
+        magnifierFisheye: 0.5,
+        magnifierAberration: 0.5,
+        magnifierHideInScreenshots: true,
+        magnifierPixelGrid: true,
+
         // Integrations
         terminalIntegration: false,
         gtkIntegration: false,
@@ -236,6 +245,15 @@ Singleton {
     property int clawdVolumeHandling: defaults.clawdVolumeHandling
     property int clawdVolumeStunts: defaults.clawdVolumeStunts
     property int clawdVolumeAmbient: defaults.clawdVolumeAmbient
+
+    // Magnifier
+    property string magnifierPlacement: defaults.magnifierPlacement
+    property real magnifierRadius: defaults.magnifierRadius
+    property real magnifierZoom: defaults.magnifierZoom
+    property real magnifierFisheye: defaults.magnifierFisheye
+    property real magnifierAberration: defaults.magnifierAberration
+    property bool magnifierHideInScreenshots: defaults.magnifierHideInScreenshots
+    property bool magnifierPixelGrid: defaults.magnifierPixelGrid
 
     // Integrations
     property bool terminalIntegration: defaults.terminalIntegration
@@ -445,6 +463,14 @@ Singleton {
         case "clawdVolumeAmbient":
             return Math.round(clamp(value, 0, 100));
         case "floatingWidgetOpacity": return clamp(value, 0.35, 1.0);
+        case "magnifierPlacement":
+            return validChoice(value, ["beside", "centered"])
+                ? value : defaults.magnifierPlacement;
+        case "magnifierRadius": return Math.round(clamp(value, 80, 400));
+        case "magnifierZoom": return Math.round(clamp(value, 1.5, 16) * 100) / 100;
+        case "magnifierFisheye":
+        case "magnifierAberration":
+            return clamp(value, 0, 1);
         case "panelDuration":
         case "launcherDuration":
         case "contentDuration":

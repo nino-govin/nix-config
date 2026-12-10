@@ -3,6 +3,7 @@ import Quickshell
 import QtQuick
 import "components/core"
 import "components/state"
+import "components/theme"
 import "components/windows"
 import "integrations"
 import "services"
@@ -21,6 +22,18 @@ ShellRoot {
         property: "scanningRequested"
         value: OverlayState.utilityCenterVisible
             && OverlayState.utilityPage === "wifi"
+    }
+
+    Binding {
+        target: MagnifierService
+        property: "locked"
+        value: LockState.locked
+    }
+
+    Binding {
+        target: MagnifierService
+        property: "rimColor"
+        value: Theme.withOpacity(Theme.accentColor, 0.9)
     }
 
     Binding {

@@ -16,8 +16,7 @@ Singleton {
     readonly property bool centered: SettingsService.magnifierPlacement === "centered"
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR")
     readonly property string command: "magnifier set"
-        + " active=" + (shown && !locked)
-        + " pinned=" + pinned
+        + " locked=" + locked
         + " centered=" + centered
         + " zoom=" + SettingsService.magnifierZoom
         + " radius=" + SettingsService.magnifierRadius
@@ -30,26 +29,33 @@ Singleton {
         + " smooth=" + !SettingsService.reduceMotion
         + " rim=" + [rimColor.r, rimColor.g, rimColor.b, rimColor.a].map(value => value.toFixed(3)).join(",")
     property string sentCommand: ""
+    property var actions: []
 
-    function show(): void { shown = true; }
-    function hide(): void { shown = false; pinned = false; }
-    function toggle(): void { shown ? hide() : show(); }
+    function send(action: string): void {
+        actions = actions.concat([action]);
+        push();
+    }
 
-    function togglePin(): void {
+    function show(): void {
+        if (!shown)
+            send("magnifier toggle");
+    }
+
+    function hide(): void {
         if (shown)
-            pinned = !pinned;
+            send("magnifier toggle");
     }
 
-    function togglePlacement(): void {
-        SettingsService.setValue("magnifierPlacement", centered ? "beside" : "centered");
-    }
+    function toggle(): void { send("magnifier toggle"); }
+    function togglePin(): void { send("magnifier togglePin"); }
+    function togglePlacement(): void { send("magnifier togglePlacement"); }
 
     function scaleSetting(key: string, factor: real): void {
         SettingsService.setValue(key, SettingsService[key] * factor);
     }
 
     function push(): void {
-        if (!socket.connected && sentCommand !== command)
+        if (!socket.connected && (actions.length > 0 || sentCommand !== command))
             socket.connected = true;
     }
 
@@ -61,8 +67,14 @@ Singleton {
         path: root.runtimeDir + "/hypr/" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") + "/.socket.sock"
         onConnectedChanged: {
             if (connected) {
-                root.sentCommand = root.command;
-                write(root.sentCommand);
+                let request = root.command;
+                if (root.actions.length > 0) {
+                    request = root.actions[0];
+                    root.actions = root.actions.slice(1);
+                } else {
+                    root.sentCommand = request;
+                }
+                write(request);
                 flush();
             } else {
                 root.push();
@@ -81,10 +93,13 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             const values = text().trim().split(" ").map(Number);
-            if (values.length === 2 && values.every(Number.isFinite)) {
-                SettingsService.setValue("magnifierZoom", values[0]);
-                SettingsService.setValue("magnifierRadius", values[1]);
-            }
+            if (values.length !== 5 || !values.every(Number.isFinite))
+                return;
+            SettingsService.setValue("magnifierZoom", values[0]);
+            SettingsService.setValue("magnifierRadius", values[1]);
+            root.shown = values[2] === 1;
+            root.pinned = values[3] === 1;
+            SettingsService.setValue("magnifierPlacement", values[4] === 1 ? "centered" : "beside");
         }
     }
 

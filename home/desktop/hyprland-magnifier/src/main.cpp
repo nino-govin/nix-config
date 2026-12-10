@@ -65,6 +65,7 @@ namespace {
         bool                 grid        = true;
         bool                 hideOnShare = true;
         bool                 suspended   = false;
+        bool                 locked      = false;
         double               zoom        = 2.5;
         double               radius      = 150;
         double               fisheye     = 0.5;
@@ -419,7 +420,7 @@ void main() {
     }
 
     bool shown() {
-        return g_state.config.active && !hiddenForShare();
+        return g_state.config.active && !g_state.config.locked && !hiddenForShare();
     }
 
     double opticsFisheye() {
@@ -455,7 +456,8 @@ void main() {
         if (!runtime)
             return;
         std::ofstream file(std::string{runtime} + "/hypr-magnifier-state", std::ios::trunc);
-        file << g_state.config.zoom << " " << g_state.config.radius << "\n";
+        const auto& c = g_state.config;
+        file << c.zoom << " " << c.radius << " " << c.active << " " << c.pinned << " " << c.centered << "\n";
     }
 
     void kick() {
@@ -472,13 +474,14 @@ void main() {
         s.zoom.target     = s.config.zoom;
         s.radius.target   = s.config.radius;
         s.reveal.target   = shown() ? 1.0 : 0.0;
-        s.reveal.damping  = shown() ? 15 : 32;
+        s.reveal.damping  = shown() ? 30 : 41;
     }
 
     void step(PHLMONITOR monitor) {
         auto&      s   = g_state;
         const auto now = std::chrono::steady_clock::now();
-        const auto dt  = std::clamp(std::chrono::duration<double>(now - s.lastStep).count(), 0.0, 1.0 / 30.0);
+        const auto gap = std::chrono::duration<double>(now - s.lastStep).count();
+        const auto dt  = gap > 0.1 ? 1.0 / std::max(monitor->m_refreshRate, 1.0F) : std::clamp(gap, 0.0, 1.0 / 30.0);
         s.lastStep     = now;
 
         const Vector2D cursor = g_pInputManager->getMouseCoordsInternal();
@@ -579,12 +582,14 @@ void main() {
     }
 
     void onRenderStage(eRenderStage stage) {
-        if (stage != RENDER_LAST_MOMENT || !visible() || hiddenForShare())
+        if (stage != RENDER_LAST_MOMENT)
             return;
         const auto monitor = g_pHyprRenderer->m_renderData.pMonitor.lock();
-        if (!monitor || monitor != g_state.monitor.lock())
+        if (!monitor || !visible() || monitor != g_state.monitor.lock())
             return;
-        g_pHyprRenderer->m_renderPass.add(makeUnique<CMagnifierPassElement>(g_state.frame));
+        g_pCompositor->scheduleFrameForMonitor(monitor);
+        if (!hiddenForShare())
+            g_pHyprRenderer->m_renderPass.add(makeUnique<CMagnifierPassElement>(g_state.frame));
     }
 
     bool modifierHeld(uint32_t modifier) {
@@ -611,6 +616,47 @@ void main() {
         return value == "1" || value == "true";
     }
 
+    void commit() {
+        markLocalChange();
+        applyTargets();
+        kick();
+        writeState();
+    }
+
+    void toggle() {
+        g_state.config.active = !g_state.config.active;
+        if (!g_state.config.active)
+            g_state.config.pinned = false;
+        commit();
+    }
+
+    void togglePin() {
+        if (!g_state.config.active)
+            return;
+        g_state.config.pinned = !g_state.config.pinned;
+        commit();
+    }
+
+    void togglePlacement() {
+        g_state.config.centered = !g_state.config.centered;
+        commit();
+    }
+
+    int luaToggle(lua_State*) {
+        toggle();
+        return 0;
+    }
+
+    int luaTogglePin(lua_State*) {
+        togglePin();
+        return 0;
+    }
+
+    int luaTogglePlacement(lua_State*) {
+        togglePlacement();
+        return 0;
+    }
+
     std::string handleCommand(eHyprCtlOutputFormat, std::string request) {
         std::istringstream stream(request);
         std::string        token;
@@ -619,11 +665,16 @@ void main() {
 
         if (token == "state") {
             std::ostringstream out;
-            out << g_state.config.zoom << " " << g_state.config.radius << " " << (g_state.config.active ? 1 : 0);
+            const auto& c = g_state.config;
+            out << c.zoom << " " << c.radius << " " << c.active << " " << c.pinned << " " << c.centered;
             return out.str();
         }
+        if (token == "toggle" || token == "togglePin" || token == "togglePlacement") {
+            token == "toggle" ? toggle() : token == "togglePin" ? togglePin() : togglePlacement();
+            return "ok";
+        }
         if (token != "set")
-            return "usage: magnifier set key=value... | magnifier state";
+            return "usage: magnifier set key=value... | magnifier state | magnifier toggle | togglePin | togglePlacement";
 
         auto& c = g_state.config;
         while (stream >> token) {
@@ -633,12 +684,10 @@ void main() {
             const auto key   = token.substr(0, eq);
             const auto value = token.substr(eq + 1);
             try {
-                if (key == "active")
-                    c.active = parseBool(value);
-                else if (key == "centered")
+                if (key == "locked")
+                    c.locked = parseBool(value);
+                else if (key == "centered" && !recentlyChangedLocally())
                     c.centered = parseBool(value);
-                else if (key == "pinned")
-                    c.pinned = parseBool(value);
                 else if (key == "optics")
                     c.optics = parseBool(value);
                 else if (key == "animate")
@@ -754,11 +803,15 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     l.push_back(events.gesture.pinch.end.listen([](IPointer::SPinchEndEvent event, Event::SCallbackInfo& info) { onPinchEnd(event, info); }));
     l.push_back(events.screenshare.state.listen([](bool started, uint8_t type, const std::string& name) { onShare(started, type, name); }));
 
-    g_state.reveal.stiffness = 260;
+    g_state.reveal.stiffness = 420;
     g_state.zoom.stiffness = g_state.radius.stiffness = 420;
     g_state.zoom.damping = g_state.radius.damping = 41;
     g_state.zoom.value = g_state.zoom.target = g_state.config.zoom;
     g_state.radius.value = g_state.radius.target = g_state.config.radius;
+
+    HyprlandAPI::addLuaFunction(PHANDLE, "magnifier", "toggle", luaToggle);
+    HyprlandAPI::addLuaFunction(PHANDLE, "magnifier", "togglePin", luaTogglePin);
+    HyprlandAPI::addLuaFunction(PHANDLE, "magnifier", "togglePlacement", luaTogglePlacement);
 
     g_state.command = HyprlandAPI::registerHyprCtlCommand(PHANDLE, SHyprCtlCommand{.name = "magnifier", .exact = false, .fn = handleCommand});
 

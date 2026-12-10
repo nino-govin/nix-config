@@ -13,6 +13,10 @@
       share = true;
     };
 
+    envExtra = ''
+      [[ -r ~/.config/secrets/gemini ]] && export GEMINI_API_KEY=$(<~/.config/secrets/gemini)
+    '';
+
     shellAliases = {
       ll = "ls -lah";
       la = "ls -A";

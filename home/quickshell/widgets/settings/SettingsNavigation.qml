@@ -19,6 +19,7 @@ Rectangle {
         { key: "session", label: "Session", icon: "󰌾" },
         { key: "widgets", label: "Floating widgets", icon: "󰖲" },
         { key: "clawd", label: "Clawd", icon: "󰚩" },
+        { key: "magnifier", label: "Magnifier", icon: "󰛭" },
         { key: "animations", label: "Animations", icon: "󰔎" },
         { key: "integrations", label: "Integrations", icon: "󰌹" },
         { key: "about", label: "About", icon: "󰋼" }

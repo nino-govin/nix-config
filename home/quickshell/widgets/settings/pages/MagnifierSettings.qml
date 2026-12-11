@@ -19,6 +19,14 @@ Column {
             showSeparator: true
             onValueRequested: value => SettingsService.setDraftValue("magnifierPlacement", value)
         }
+        SettingsToggleRow {
+            width: parent.width
+            title: "Hide cursor"
+            detail: "Hide the pointer while the lens sits on it (Super+Ctrl+Z)"
+            checked: SettingsService.draftValue("magnifierHideCursor")
+            showSeparator: true
+            onToggleRequested: SettingsService.setDraftValue("magnifierHideCursor", !checked)
+        }
         SettingsSliderRow {
             width: parent.width
             title: "Zoom"

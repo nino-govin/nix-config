@@ -118,6 +118,7 @@ hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), { descripti
 hl.bind(mod .. " + Z",         function() hl.plugin.magnifier.toggle() end, { description = "Shell: Magnifier" })
 hl.bind(mod .. " + SHIFT + Z", function() hl.plugin.magnifier.togglePin() end, { description = "Magnifier: Pin / follow" })
 hl.bind(mod .. " + ALT + Z",   function() hl.plugin.magnifier.togglePlacement() end, { description = "Magnifier: Beside / on cursor" })
+hl.bind(mod .. " + CTRL + Z",  function() hl.plugin.magnifier.toggleCursor() end, { description = "Magnifier: Hide / show cursor on lens" })
 
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("screenshot area"), { description = "Shell: Screenshot area" })
 hl.bind("Print",               hl.dsp.exec_cmd("screenshot screen"), { description = "Shell: Screenshot screen" })

@@ -111,6 +111,7 @@ Singleton {
 
         // Magnifier
         magnifierPlacement: "beside",
+        magnifierHideCursor: true,
         magnifierRadius: 150,
         magnifierZoom: 2.5,
         magnifierFisheye: 0.5,
@@ -251,6 +252,7 @@ Singleton {
 
     // Magnifier
     property string magnifierPlacement: defaults.magnifierPlacement
+    property bool magnifierHideCursor: defaults.magnifierHideCursor
     property real magnifierRadius: defaults.magnifierRadius
     property real magnifierZoom: defaults.magnifierZoom
     property real magnifierFisheye: defaults.magnifierFisheye

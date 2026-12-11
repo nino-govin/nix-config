@@ -198,12 +198,13 @@ A screen-space layer can't magnify the screen without capturing itself, so the l
 | <kbd>Super</kbd>+<kbd>Z</kbd> | Open / close |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Pin the lens in place / follow the cursor |
 | <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> | Lens beside the cursor / on the cursor |
+| <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>Z</kbd> | Hide / show the pointer while the lens is on it |
 | <kbd>Super</kbd>+scroll or pinch | Zoom (1.5–16×) |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+scroll or pinch | Lens size |
 | <kbd>Super</kbd>+<kbd>C</kbd> (lens open) | Copy the hex color under the lens center |
 | <kbd>Super</kbd>+<kbd>R</kbd> (lens open) | Set / clear a ruler anchor, measured to the cursor |
 
-- The plugin owns the open, pinned and placement state. Binds call `hl.plugin.magnifier.toggle()`, `togglePin()` and `togglePlacement()` directly; `hyprctl magnifier toggle|togglePin|togglePlacement|state` does the same from a shell.
+- The plugin owns the open, pinned, placement and hide-cursor state. Binds call `hl.plugin.magnifier.toggle()`, `togglePin()`, `togglePlacement()` and `toggleCursor()` directly; `hyprctl magnifier toggle|togglePin|togglePlacement|toggleCursor|state` does the same from a shell. Hiding the pointer sets `cursor:invisible` while the lens is open, on the cursor and not pinned.
 - `MagnifierService.qml` pushes the settings (zoom, size, optics, tools, theme rim color, lock state, power profile) with `hyprctl magnifier set key=value…` and mirrors the plugin state from `$XDG_RUNTIME_DIR/hypr-magnifier-state`. The economy profile turns optics and animation off.
 - It only redraws while something moves: springs animating, pointer motion, or another surface repainting. The color is read back asynchronously (PBO + fence), so the GPU never stalls.
 - The lens hides itself during screen sharing; the `screenshot` script suspends it around `grim`.

@@ -18,6 +18,7 @@ Singleton {
     readonly property string command: "magnifier set"
         + " locked=" + locked
         + " centered=" + centered
+        + " hideCursor=" + SettingsService.magnifierHideCursor
         + " zoom=" + SettingsService.magnifierZoom
         + " radius=" + SettingsService.magnifierRadius
         + " fisheye=" + SettingsService.magnifierFisheye
@@ -52,6 +53,7 @@ Singleton {
     function toggle(): void { send("magnifier toggle"); }
     function togglePin(): void { send("magnifier togglePin"); }
     function togglePlacement(): void { send("magnifier togglePlacement"); }
+    function toggleCursor(): void { send("magnifier toggleCursor"); }
 
     function scaleSetting(key: string, factor: real): void {
         SettingsService.setValue(key, SettingsService[key] * factor);
@@ -96,13 +98,14 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             const values = text().trim().split(" ").map(Number);
-            if (values.length !== 5 || !values.every(Number.isFinite))
+            if (values.length !== 6 || !values.every(Number.isFinite))
                 return;
             SettingsService.setValue("magnifierZoom", values[0]);
             SettingsService.setValue("magnifierRadius", values[1]);
             root.shown = values[2] === 1;
             root.pinned = values[3] === 1;
             SettingsService.setValue("magnifierPlacement", values[4] === 1 ? "centered" : "beside");
+            SettingsService.setValue("magnifierHideCursor", values[5] === 1);
         }
     }
 
@@ -114,6 +117,7 @@ Singleton {
         function close(): void { root.hide(); }
         function togglePin(): void { root.togglePin(); }
         function togglePlacement(): void { root.togglePlacement(); }
+        function toggleCursor(): void { root.toggleCursor(); }
         function zoomIn(): void { root.scaleSetting("magnifierZoom", 1.25); }
         function zoomOut(): void { root.scaleSetting("magnifierZoom", 1 / 1.25); }
         function grow(): void { root.scaleSetting("magnifierRadius", 1.15); }

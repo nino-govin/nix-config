@@ -75,6 +75,7 @@ namespace {
         bool                 picker      = true;
         bool                 coords      = true;
         bool                 ruler       = true;
+        bool                 hideCursor  = true;
         double               zoom        = 2.5;
         double               radius      = 150;
         double               fisheye     = 0.5;
@@ -122,11 +123,12 @@ namespace {
         SFrame                                  frame;
         std::optional<Vector2D>                 anchor;
         std::array<uint8_t, 3>                  color{};
-        bool                                    hasColor = false, colorChanged = false, followUp = false, copied = false;
+        bool                                    hasColor = false, colorChanged = false, followUp = false, copied = false, cursorHidden = false;
         std::string                             labelText;
         int                                     labelSize = 0;
         SP<Render::ITexture>                    labelTexture;
         wl_event_source*                        copyTimer = nullptr;
+        wl_event_source*                        cursorSync = nullptr;
         std::vector<uint32_t>                   heldKeys;
         std::vector<CHyprSignalListener>        listeners;
         SP<SHyprCtlCommand>                     command;
@@ -583,7 +585,29 @@ void main() {
             return;
         std::ofstream file(std::string{runtime} + "/hypr-magnifier-state", std::ios::trunc);
         const auto& c = g_state.config;
-        file << c.zoom << " " << c.radius << " " << c.active << " " << c.pinned << " " << c.centered << "\n";
+        file << c.zoom << " " << c.radius << " " << c.active << " " << c.pinned << " " << c.centered << " " << c.hideCursor << "\n";
+    }
+
+    bool wantCursorHidden() {
+        const auto& c = g_state.config;
+        return c.hideCursor && c.centered && !c.pinned && shown();
+    }
+
+    void setCursorInvisible(bool hide) {
+        g_state.cursorHidden = hide;
+        HyprlandAPI::invokeHyprctlCommand("eval", std::format("hl.config({{ cursor = {{ invisible = {} }} }})", hide));
+        g_pHyprRenderer->ensureCursorRenderingMode();
+    }
+
+    void onCursorSync(void*) {
+        g_state.cursorSync = nullptr;
+        if (wantCursorHidden() != g_state.cursorHidden)
+            setCursorInvisible(!g_state.cursorHidden);
+    }
+
+    void syncCursor() {
+        if (!g_state.cursorSync && wantCursorHidden() != g_state.cursorHidden)
+            g_state.cursorSync = wl_event_loop_add_idle(g_pCompositor->m_wlEventLoop, onCursorSync, nullptr);
     }
 
     void kick() {
@@ -862,6 +886,7 @@ void main() {
         markLocalChange();
         applyTargets();
         kick();
+        syncCursor();
         writeState();
     }
 
@@ -884,6 +909,16 @@ void main() {
     void togglePlacement() {
         g_state.config.centered = !g_state.config.centered;
         commit();
+    }
+
+    void toggleCursor() {
+        g_state.config.hideCursor = !g_state.config.hideCursor;
+        commit();
+    }
+
+    int luaToggleCursor(lua_State*) {
+        toggleCursor();
+        return 0;
     }
 
     int luaToggle(lua_State*) {
@@ -910,15 +945,15 @@ void main() {
         if (token == "state") {
             std::ostringstream out;
             const auto& c = g_state.config;
-            out << c.zoom << " " << c.radius << " " << c.active << " " << c.pinned << " " << c.centered;
+            out << c.zoom << " " << c.radius << " " << c.active << " " << c.pinned << " " << c.centered << " " << c.hideCursor;
             return out.str();
         }
-        if (token == "toggle" || token == "togglePin" || token == "togglePlacement") {
-            token == "toggle" ? toggle() : token == "togglePin" ? togglePin() : togglePlacement();
+        if (token == "toggle" || token == "togglePin" || token == "togglePlacement" || token == "toggleCursor") {
+            token == "toggle" ? toggle() : token == "togglePin" ? togglePin() : token == "togglePlacement" ? togglePlacement() : toggleCursor();
             return "ok";
         }
         if (token != "set")
-            return "usage: magnifier set key=value... | magnifier state | magnifier toggle | togglePin | togglePlacement";
+            return "usage: magnifier set key=value... | magnifier state | magnifier toggle | togglePin | togglePlacement | toggleCursor";
 
         auto& c = g_state.config;
         while (stream >> token) {
@@ -941,6 +976,8 @@ void main() {
                 }
                 else if (key == "centered" && !recentlyChangedLocally())
                     c.centered = parseBool(value);
+                else if (key == "hideCursor" && !recentlyChangedLocally())
+                    c.hideCursor = parseBool(value);
                 else if (key == "optics")
                     c.optics = parseBool(value);
                 else if (key == "animate")
@@ -978,6 +1015,7 @@ void main() {
 
         applyTargets();
         kick();
+        syncCursor();
         return "ok";
     }
 
@@ -1080,6 +1118,7 @@ void main() {
         g_state.shares = std::max(0, g_state.shares + (started ? 1 : -1));
         applyTargets();
         kick();
+        syncCursor();
     }
 }
 
@@ -1121,6 +1160,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "magnifier", "toggle", luaToggle);
     HyprlandAPI::addLuaFunction(PHANDLE, "magnifier", "togglePin", luaTogglePin);
     HyprlandAPI::addLuaFunction(PHANDLE, "magnifier", "togglePlacement", luaTogglePlacement);
+    HyprlandAPI::addLuaFunction(PHANDLE, "magnifier", "toggleCursor", luaToggleCursor);
 
     g_state.command = HyprlandAPI::registerHyprCtlCommand(PHANDLE, SHyprCtlCommand{.name = "magnifier", .exact = false, .fn = handleCommand});
 
@@ -1131,6 +1171,10 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_state.listeners.clear();
     if (g_state.copyTimer)
         wl_event_source_remove(g_state.copyTimer);
+    if (g_state.cursorSync)
+        wl_event_source_remove(g_state.cursorSync);
+    if (g_state.cursorHidden)
+        setCursorInvisible(false);
     g_pHyprRenderer->m_renderPass.removeAllOfType("CMagnifierPassElement");
     if (!g_state.lastDamage.empty())
         g_pHyprRenderer->damageBox(g_state.lastDamage);

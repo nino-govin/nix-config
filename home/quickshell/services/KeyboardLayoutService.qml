@@ -9,6 +9,10 @@ Singleton {
     id: root
 
     property string layoutName: ""
+    property bool capsLock: false
+    property bool numLock: false
+
+    signal locksRead()
     readonly property string shortName: {
         const upper = layoutName.toUpperCase();
         if (upper.indexOf("FRENCH") !== -1)
@@ -20,6 +24,12 @@ Singleton {
 
     function cycle(): void {
         switcher.running = true;
+    }
+
+    function refreshLocks(): void {
+        if (reader.running)
+            reader.running = false;
+        reader.running = true;
     }
 
     Connections {
@@ -45,6 +55,9 @@ Singleton {
                     const main = keyboards.find(keyboard => keyboard.main) || keyboards[0];
                     if (main)
                         root.layoutName = main.active_keymap;
+                    root.capsLock = keyboards.some(keyboard => keyboard.capsLock);
+                    root.numLock = keyboards.some(keyboard => keyboard.numLock);
+                    root.locksRead();
                 } catch (error) {
                     console.warn("KeyboardLayoutService: could not parse hyprctl devices:", error);
                 }

@@ -8,6 +8,9 @@ Item {
     id: root
 
     readonly property string kind: OverlayState.osdKind
+    readonly property bool lockKind: kind === "capsLock" || kind === "numLock"
+    readonly property bool lockOn: kind === "numLock"
+        ? KeyboardLayoutService.numLock : KeyboardLayoutService.capsLock
     readonly property real value: kind === "brightness" ? BrightnessService.brightness
         : kind === "microphone" ? AudioService.microphoneVolume
         : AudioService.volume
@@ -26,6 +29,7 @@ Item {
     }
 
     Row {
+        visible: !root.lockKind
         anchors {
             left: parent.left
             leftMargin: 20
@@ -79,6 +83,78 @@ Item {
             font.pixelSize: 14
             font.weight: Font.DemiBold
             horizontalAlignment: Text.AlignRight
+        }
+    }
+
+    Item {
+        visible: root.lockKind
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: parent.top
+            topMargin: 18
+        }
+        height: 36
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 14
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: keyLabel.implicitWidth + 20
+                height: 30
+                radius: ShellMetrics.radiusSmall
+                color: root.lockOn ? Theme.accentColor : Theme.selectedSurfaceColor
+                border.width: 1
+                border.color: root.lockOn ? Theme.accentColor : Theme.outlineVariantColor
+
+                Behavior on color {
+                    MotionColorAnimation { type: MotionAnimation.FastEffects }
+                }
+
+                Rectangle {
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                        margins: 1
+                    }
+                    height: 3
+                    radius: parent.radius
+                    color: Qt.rgba(0, 0, 0, 0.18)
+                }
+
+                Text {
+                    id: keyLabel
+
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -1
+                    text: root.kind === "numLock" ? "Num" : "⇪ Caps"
+                    color: root.lockOn ? Theme.accentTextColor : Theme.primaryTextColor
+                    font.family: Typography.bodyFontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                }
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.kind === "numLock" ? "Num Lock" : "Caps Lock"
+                color: Theme.primaryTextColor
+                font.family: Typography.bodyFontFamily
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.lockOn ? "on" : "off"
+                color: root.lockOn ? Theme.accentColor : Theme.mutedTextColor
+                font.family: Typography.bodyFontFamily
+                font.pixelSize: 15
+                font.weight: Font.Medium
+            }
         }
     }
 }

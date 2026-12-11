@@ -141,6 +141,9 @@ hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("qs ipc call audio toggleMicMut
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("qs ipc call brightness raise"), { repeating = true, description = "Media: Brightness up" })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs ipc call brightness lower"), { repeating = true, description = "Media: Brightness down" })
 
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc call keyboard lock caps"), { release = true, non_consuming = true, ignore_mods = true, locked = true })
+hl.bind("Num_Lock",  hl.dsp.exec_cmd("qs ipc call keyboard lock num"), { release = true, non_consuming = true, ignore_mods = true, locked = true })
+
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play / pause" })
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next track" })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Media: Previous track" })

@@ -30,6 +30,7 @@ Singleton {
     property bool statusBarHovered: false
     property string osdKind: "volume"
     property bool osdVisible: false
+    property string pendingLockOsd: ""
     property string screenshotPath: ""
     property bool screenshotVisible: false
     property bool screenshotHovered: false
@@ -274,6 +275,26 @@ Singleton {
         function toggleMicMute(): void {
             AudioService.toggleMicrophoneMuted();
             root.showOsd("microphone");
+        }
+    }
+
+    IpcHandler {
+        target: "keyboard"
+
+        function lock(kind: string): void {
+            root.pendingLockOsd = kind === "num" ? "numLock" : "capsLock";
+            KeyboardLayoutService.refreshLocks();
+        }
+    }
+
+    Connections {
+        target: KeyboardLayoutService
+
+        function onLocksRead(): void {
+            if (root.pendingLockOsd === "")
+                return;
+            root.showOsd(root.pendingLockOsd);
+            root.pendingLockOsd = "";
         }
     }
 

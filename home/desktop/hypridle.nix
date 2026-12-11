@@ -11,6 +11,11 @@
 
       listener = [
         {
+          timeout = 110;
+          on-timeout = "qs ipc call idle warn 10";
+          on-resume = "qs ipc call idle cancel";
+        }
+        {
           timeout = 120;
           on-timeout = "brightnessctl -s set 0";
           on-resume = "brightnessctl -r";

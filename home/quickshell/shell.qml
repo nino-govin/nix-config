@@ -82,6 +82,12 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
+        IdleWarningWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
         StatusBar {}
     }
 }

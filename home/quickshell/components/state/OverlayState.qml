@@ -33,6 +33,9 @@ Singleton {
     property string screenshotPath: ""
     property bool screenshotVisible: false
     property bool screenshotHovered: false
+    property bool idleWarningVisible: false
+    property int idleWarningSeconds: 10
+    property int idleWarningSerial: 0
 
     readonly property bool controlCenterVisible: activeOverlay === controlCenter
     readonly property bool utilityCenterVisible: activeOverlay === utilityCenter
@@ -285,6 +288,20 @@ Singleton {
         function lower(): void {
             BrightnessService.setBrightness(BrightnessService.brightness - 0.05);
             root.showOsd("brightness");
+        }
+    }
+
+    IpcHandler {
+        target: "idle"
+
+        function warn(seconds: int): void {
+            root.idleWarningSeconds = Math.max(1, seconds);
+            root.idleWarningSerial++;
+            root.idleWarningVisible = true;
+        }
+
+        function cancel(): void {
+            root.idleWarningVisible = false;
         }
     }
 

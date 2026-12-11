@@ -1,3 +1,4 @@
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import "../../components/common"
@@ -85,8 +86,11 @@ Item {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: NotificationService.notificationModel
-            spacing: 10
+            model: ScriptModel {
+                objectProp: "appName"
+                values: NotificationService.groups
+            }
+            spacing: 14
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
@@ -106,43 +110,12 @@ Item {
                 }
             }
 
-            delegate: Item {
-                id: delegateRoot
-
-                required property var notification
-                required property int notificationId
-                required property string appName
-                required property string summary
-                required property string body
-                required property string icon
-                required property var receivedAt
+            delegate: NotificationGroup {
+                required property var modelData
 
                 width: list.width
-                height: card.implicitHeight
-
-                Connections {
-                    target: delegateRoot.notification
-                    function onClosed(reason) {
-                        NotificationService.removeById(delegateRoot.notificationId);
-                    }
-                }
-
-                NotificationCard {
-                    id: card
-                    anchors.fill: parent
-                    notificationId: delegateRoot.notificationId
-                    appName: delegateRoot.appName
-                    summary: delegateRoot.summary
-                    body: delegateRoot.body
-                    iconSource: delegateRoot.icon
-                    receivedAt: delegateRoot.receivedAt
-                    notification: delegateRoot.notification
-                    popup: false
-                    onCloseRequested: notificationId =>
-                        NotificationService.dismissById(notificationId)
-                    onActionRequested: (notificationId, actionIdentifier) =>
-                        NotificationService.invokeAction(notificationId, actionIdentifier)
-                }
+                height: implicitHeight
+                appName: modelData.appName
             }
 
             Text {

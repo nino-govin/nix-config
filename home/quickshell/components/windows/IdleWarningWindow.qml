@@ -32,6 +32,8 @@ PanelWindow {
     function restart() {
         remaining = OverlayState.idleWarningSeconds;
         countdown.restart();
+        fadeOut.stop();
+        fadeIn.restart();
     }
 
     Connections {
@@ -45,6 +47,8 @@ PanelWindow {
     onShownChanged: {
         if (!shown) {
             countdown.stop();
+            fadeIn.stop();
+            fadeOut.restart();
         }
     }
 
@@ -61,13 +65,26 @@ PanelWindow {
 
         anchors.fill: parent
         color: "black"
-        opacity: root.shown ? 0.6 : 0
+        opacity: 0
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: root.shown ? OverlayState.idleWarningSeconds * 1000 : 220
-                easing.type: root.shown ? Easing.InQuad : Easing.OutCubic
-            }
+        NumberAnimation {
+            id: fadeIn
+
+            target: veil
+            property: "opacity"
+            to: 0.6
+            duration: OverlayState.idleWarningSeconds * 1000
+            easing.type: Easing.InQuad
+        }
+
+        NumberAnimation {
+            id: fadeOut
+
+            target: veil
+            property: "opacity"
+            to: 0
+            duration: 180
+            easing.type: Easing.OutCubic
         }
     }
 

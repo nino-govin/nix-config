@@ -6,31 +6,9 @@ import QtQuick
 Singleton {
     id: root
 
-    property date displayedMonth: new Date()
     property date today: new Date()
-    property alias daysModel: calendarDaysModel
     property alias currentDaysModel: currentCalendarDaysModel
-    readonly property string monthYear: Qt.formatDate(displayedMonth, "MMMM yyyy")
     readonly property string currentMonthYear: Qt.formatDate(today, "MMMM yyyy")
-
-    function previousMonth(): void {
-        displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() - 1, 1);
-        rebuild();
-    }
-
-    function nextMonth(): void {
-        displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + 1, 1);
-        rebuild();
-    }
-
-    function reset(): void {
-        displayedMonth = new Date();
-        rebuild();
-    }
-
-    function rebuild(): void {
-        populateMonth(calendarDaysModel, displayedMonth);
-    }
 
     function rebuildCurrentMonth(): void {
         populateMonth(currentCalendarDaysModel, today);
@@ -70,7 +48,6 @@ Singleton {
         }
     }
 
-    ListModel { id: calendarDaysModel }
     ListModel { id: currentCalendarDaysModel }
 
     Timer {
@@ -83,14 +60,10 @@ Singleton {
                     || now.getMonth() !== root.today.getMonth()
                     || now.getFullYear() !== root.today.getFullYear()) {
                 root.today = now;
-                root.rebuild();
                 root.rebuildCurrentMonth();
             }
         }
     }
 
-    Component.onCompleted: {
-        rebuild();
-        rebuildCurrentMonth();
-    }
+    Component.onCompleted: rebuildCurrentMonth()
 }

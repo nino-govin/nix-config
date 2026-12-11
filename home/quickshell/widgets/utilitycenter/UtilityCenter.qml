@@ -49,7 +49,6 @@ Item {
             onPageRequested: page => OverlayState.utilityPage = page
         }
 
-
         Item {
             id: pageViewport
 
@@ -86,11 +85,6 @@ Item {
                     MotionAnimation {}
                 }
             }
-        }
-
-        CalendarPanel {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 260
         }
     }
 

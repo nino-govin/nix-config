@@ -127,6 +127,7 @@ hl.bind(mod .. " + space",     hl.dsp.exec_cmd("hyprctl switchxkblayout all next
 hl.bind(mod .. " + SHIFT + L", hl.dsp.exec_cmd("qs ipc call lockscreen lock"), { description = "Shell: Lock screen" })
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("qs ipc call powermenu toggle"), { description = "Shell: Power menu" })
 hl.bind(mod .. " + W",         hl.dsp.exec_cmd("qs ipc call wallpaper toggle"), { description = "Shell: Wallpapers" })
+hl.bind(mod .. " + TAB",       hl.dsp.exec_cmd("qs ipc call workspaces toggle"), { description = "Shell: Workspace overview" })
 hl.bind(mod .. " + F1",        hl.dsp.exec_cmd("qs ipc call keybinds toggle"), { description = "Shell: Keybind cheatsheet" })
 hl.bind(mod .. " + V",         hl.dsp.exec_cmd("qs ipc call launcher showClipboard"), { description = "Shell: Clipboard history" })
 

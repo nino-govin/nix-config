@@ -18,6 +18,7 @@ Singleton {
     readonly property string memory: "memory"
     readonly property string dev: "dev"
     readonly property string keybinds: "keybinds"
+    readonly property string workspaces: "workspaces"
 
     property string activeOverlay: ""
     property string utilityPage: "notifications"
@@ -49,6 +50,8 @@ Singleton {
     readonly property bool memoryVisible: activeOverlay === memory
     readonly property bool devVisible: activeOverlay === dev
     readonly property bool keybindsVisible: activeOverlay === keybinds
+    readonly property bool workspacesVisible: activeOverlay === workspaces
+    property string workspacesOutputName: ""
 
     function toggle(overlay: string): void {
         activeOverlay = activeOverlay === overlay ? "" : overlay;
@@ -184,6 +187,20 @@ Singleton {
 
     function hideKeybinds(): void {
         hide(keybinds);
+    }
+
+    function toggleWorkspaces(): void {
+        if (workspacesVisible) {
+            hide(workspaces);
+            return;
+        }
+        workspacesOutputName = focusedOutputName();
+        HyprlandService.refreshLayout();
+        show(workspaces);
+    }
+
+    function hideWorkspaces(): void {
+        hide(workspaces);
     }
 
     IpcHandler {
@@ -433,6 +450,18 @@ Singleton {
 
         function hide(): void {
             root.hideKeybinds();
+        }
+    }
+
+    IpcHandler {
+        target: "workspaces"
+
+        function toggle(): void {
+            root.toggleWorkspaces();
+        }
+
+        function hide(): void {
+            root.hideWorkspaces();
         }
     }
 

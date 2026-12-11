@@ -66,4 +66,23 @@ Singleton {
     function focusWindow(address: string): void {
         Hyprland.dispatch("hl.dsp.focus({ window = \"address:0x" + address + "\" })");
     }
+
+    function moveWindow(address: string, workspaceId: int): void {
+        Hyprland.dispatch("hl.dsp.window.move({ workspace = " + workspaceId
+            + ", window = \"address:0x" + address + "\", follow = false })");
+        refreshDelay.restart();
+    }
+
+    function refreshLayout(): void {
+        Hyprland.refreshMonitors();
+        Hyprland.refreshWorkspaces();
+        Hyprland.refreshToplevels();
+    }
+
+    Timer {
+        id: refreshDelay
+
+        interval: 120
+        onTriggered: Hyprland.refreshToplevels()
+    }
 }

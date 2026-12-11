@@ -74,6 +74,12 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
+        WorkspaceOverviewWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
         FloatingWidgetLayer {}
     }
 

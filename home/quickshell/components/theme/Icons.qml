@@ -22,6 +22,7 @@ Singleton {
     readonly property string close: "󰅖"
     readonly property string confirm: "󰄬"
     readonly property string lock: "󰌾"
+    readonly property string shield: "󰒃"
     readonly property string passwordVisible: "󰈈"
     readonly property string passwordHidden: "󰈉"
     readonly property string wifiStrong: "󰤨"

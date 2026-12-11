@@ -85,6 +85,8 @@ ShellRoot {
 
     ClawdAttentionWindow {}
 
+    PolkitWindow {}
+
     Variants {
         model: Quickshell.screens
 

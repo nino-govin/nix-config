@@ -50,4 +50,14 @@ Column {
             onToggleRequested: SettingsService.setDraftValue("reduceMotion", !checked)
         }
     }
+
+    SettingsGroup {
+        SettingsToggleRow {
+            width: parent.width
+            title: "Key display shows all keys"
+            detail: "Off: only shortcuts and special keys, so typed text and passwords never appear"
+            checked: SettingsService.draftValue("keycastAllKeys")
+            onToggleRequested: SettingsService.setDraftValue("keycastAllKeys", !checked)
+        }
+    }
 }

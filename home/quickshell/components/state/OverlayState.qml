@@ -35,6 +35,7 @@ Singleton {
     property bool screenshotVisible: false
     property bool screenshotHovered: false
     property bool idleWarningVisible: false
+    property bool polkitVisible: false
     property int idleWarningSeconds: 10
     property int idleWarningSerial: 0
 

@@ -16,7 +16,10 @@ in
     package = null;
     portalPackage = null;
     xwayland.enable = true;
-    plugins = [ (pkgs.callPackage ./hyprland-magnifier/package.nix { }) ];
+    plugins = [
+      (pkgs.callPackage ./hyprland-magnifier/package.nix { })
+      (pkgs.callPackage ./hyprland-keycast/package.nix { })
+    ];
 
     systemd = {
       enable = true;

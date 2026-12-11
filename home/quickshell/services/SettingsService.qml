@@ -121,6 +121,7 @@ Singleton {
         magnifierPicker: true,
         magnifierCoordinates: true,
         magnifierRuler: true,
+        keycastAllKeys: false,
 
         // Integrations
         terminalIntegration: false,
@@ -262,6 +263,7 @@ Singleton {
     property bool magnifierPicker: defaults.magnifierPicker
     property bool magnifierCoordinates: defaults.magnifierCoordinates
     property bool magnifierRuler: defaults.magnifierRuler
+    property bool keycastAllKeys: defaults.keycastAllKeys
 
     // Integrations
     property bool terminalIntegration: defaults.terminalIntegration

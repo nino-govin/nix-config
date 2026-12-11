@@ -85,6 +85,12 @@ PanelWindow {
         id: agent
     }
 
+    Binding {
+        target: OverlayState
+        property: "polkitVisible"
+        value: root.shown
+    }
+
     Connections {
         target: root.flow
         ignoreUnknownSignals: true

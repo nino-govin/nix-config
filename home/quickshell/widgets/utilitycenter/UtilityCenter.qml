@@ -40,6 +40,16 @@ Item {
                 active: IdleInhibitService.inhibited
                 onClicked: IdleInhibitService.toggle()
             }
+
+            QuickActionButton {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 38
+                Layout.preferredWidth: 1
+                icon: Icons.keyboard
+                label: "Show keys"
+                active: KeycastService.enabled
+                onClicked: KeycastService.toggle()
+            }
         }
 
         UtilityTabBar {

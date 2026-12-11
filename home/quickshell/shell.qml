@@ -87,6 +87,8 @@ ShellRoot {
 
     PolkitWindow {}
 
+    KeycastWindow {}
+
     Variants {
         model: Quickshell.screens
 

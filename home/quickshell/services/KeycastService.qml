@@ -8,6 +8,8 @@ import QtQuick
 Singleton {
     id: root
 
+    signal clicked(real x, real y, int button)
+
     property bool enabled: false
     property bool available: false
     property int nextUid: 0
@@ -93,6 +95,10 @@ Singleton {
         function onRawEvent(event: HyprlandEvent): void {
             if (event.name === "keycast") {
                 root.push(event.data);
+            } else if (event.name === "keycastclick") {
+                const parts = event.data.split(",").map(Number);
+                if (SettingsService.keycastShowClicks && parts.length === 3)
+                    root.clicked(parts[0], parts[1], parts[2]);
             } else if (event.name === "keycaststate") {
                 const parts = event.data.split(",");
                 root.enabled = parts[0] === "1";

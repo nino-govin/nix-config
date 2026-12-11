@@ -1,5 +1,6 @@
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/devices/IKeyboard.hpp>
+#include <hyprland/src/devices/IPointer.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/managers/EventManager.hpp>
 #include <hyprland/src/managers/SeatManager.hpp>
@@ -82,6 +83,16 @@ namespace {
         g_pEventManager->postEvent(SHyprIPCEvent{"keycast", std::format("{}|{}|{}", modifierNames(mods), name.data(), text.data())});
     }
 
+    void onButton(IPointer::SButtonEvent event, Event::SCallbackInfo&) {
+        if (!g_state.enabled || event.state != WL_POINTER_BUTTON_STATE_PRESSED)
+            return;
+        if (g_pSessionLockManager && g_pSessionLockManager->isSessionLocked())
+            return;
+
+        const auto pos = g_pInputManager->getMouseCoordsInternal();
+        g_pEventManager->postEvent(SHyprIPCEvent{"keycastclick", std::format("{:.0f},{:.0f},{}", pos.x, pos.y, event.button)});
+    }
+
     void setEnabled(bool enabled) {
         g_state.enabled = enabled;
         broadcastState();
@@ -139,6 +150,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     g_state.listeners.push_back(
         Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent event, Event::SCallbackInfo& info) { onKey(event, info); }));
+    g_state.listeners.push_back(
+        Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent event, Event::SCallbackInfo& info) { onButton(event, info); }));
 
     HyprlandAPI::addLuaFunction(PHANDLE, "keycast", "toggle", luaToggle);
     g_state.command = HyprlandAPI::registerHyprCtlCommand(PHANDLE, SHyprCtlCommand{.name = "keycast", .exact = false, .fn = handleCommand});

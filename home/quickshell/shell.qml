@@ -98,6 +98,12 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
+        ClickRippleWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
         IdleWarningWindow {}
     }
 

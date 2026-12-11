@@ -59,5 +59,13 @@ Column {
             checked: SettingsService.draftValue("keycastAllKeys")
             onToggleRequested: SettingsService.setDraftValue("keycastAllKeys", !checked)
         }
+
+        SettingsToggleRow {
+            width: parent.width
+            title: "Key display shows clicks"
+            detail: "Draw a ripple under the cursor on each mouse click while the key display is on"
+            checked: SettingsService.draftValue("keycastShowClicks")
+            onToggleRequested: SettingsService.setDraftValue("keycastShowClicks", !checked)
+        }
     }
 }

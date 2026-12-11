@@ -25,6 +25,12 @@ ShellRoot {
     }
 
     Binding {
+        target: AudioDeviceService
+        property: "active"
+        value: OverlayState.controlCenterVisible
+    }
+
+    Binding {
         target: MagnifierService
         property: "locked"
         value: LockState.locked

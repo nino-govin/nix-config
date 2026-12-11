@@ -89,6 +89,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
+                    Layout.rightMargin: outputSelector.width + 8
                     text: MediaService.title || "Nothing playing"
                     color: Theme.primaryTextColor
                     font.family: Typography.bodyFontFamily
@@ -284,6 +285,18 @@ Rectangle {
             cursorShape: Qt.PointingHandCursor
         }
         TapHandler { onTapped: mediaCard.switchPlayer(1) }
+    }
+
+    AudioOutputSelector {
+        id: outputSelector
+
+        anchors {
+            top: parent.top
+            topMargin: 14
+            right: parent.right
+            rightMargin: mediaCard.multiplePlayers ? 48 : 14
+        }
+        z: 10
     }
 
     SequentialAnimation {

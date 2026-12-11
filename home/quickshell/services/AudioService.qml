@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import QtQuick
 
 Singleton {
@@ -49,6 +50,15 @@ Singleton {
         } else {
             root.volume = Number(match[1]);
             root.muted = data.includes("MUTED");
+        }
+    }
+
+    Connections {
+        target: Pipewire
+
+        function onDefaultAudioSinkChanged() {
+            if (!sinkReader.running)
+                sinkReader.running = true;
         }
     }
 

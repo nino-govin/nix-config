@@ -40,7 +40,17 @@ PanelWindow {
         target: OverlayState
 
         function onIdleWarningSerialChanged() {
-            root.restart();
+            if (root.shown)
+                root.restart();
+        }
+
+        function onIdleWarningVisibleChanged() {
+            if (!OverlayState.idleWarningVisible) {
+                countdown.stop();
+                fadeIn.stop();
+                fadeOut.restart();
+                clearVeil.restart();
+            }
         }
     }
 
@@ -49,6 +59,20 @@ PanelWindow {
             countdown.stop();
             fadeIn.stop();
             fadeOut.restart();
+            clearVeil.restart();
+        }
+    }
+
+    Timer {
+        id: clearVeil
+
+        interval: 400
+        onTriggered: {
+            if (!root.shown) {
+                fadeIn.stop();
+                fadeOut.stop();
+                veil.opacity = 0;
+            }
         }
     }
 

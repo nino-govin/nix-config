@@ -5,6 +5,7 @@
     claude-code
     nixfmt
     gh
+    glab
     python3
     black
     pylint

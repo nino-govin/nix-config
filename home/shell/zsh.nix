@@ -43,6 +43,9 @@
       gl = "git log --oneline --graph";
 
       phone = "SDL_VIDEODRIVER=x11 DISPLAY=:0 scrcpy --render-driver=opengl";
+
+      # Node officiel : l'addon natif de dsh ne fonctionne pas avec le Node de nixpkgs.
+      dsh = "(cd ~/deepseek-harness && DSH_TELEMETRY_DISABLED=1 npx --prefer-offline --no-update-notifier -y -p node@24 -c 'node --import tsx/esm apps/cli/src/bin.ts web')";
     };
   };
 

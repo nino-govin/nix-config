@@ -3,7 +3,7 @@
     enable = true;
     settings = {
       general = {
-        after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'";
+        after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'; brightnessctl -r";
         ignore_dbus_inhibit = false;
         lock_cmd = "qs ipc call lockscreen lock";
         before_sleep_cmd = "loginctl lock-session";

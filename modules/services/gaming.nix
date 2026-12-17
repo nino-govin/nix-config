@@ -25,6 +25,13 @@ in
 
   programs.gamemode.enable = true;
 
+  services.sunshine = {
+    enable = true;
+    autoStart = false;
+    capSysAdmin = true;
+    openFirewall = true;
+  };
+
   environment.systemPackages = with pkgs; [
     gamescope
     desmume

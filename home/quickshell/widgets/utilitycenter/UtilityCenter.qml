@@ -10,8 +10,8 @@ import "../../services"
 Item {
     id: root
 
-    readonly property int pageIndex: OverlayState.utilityPage === "wifi" ? 1
-        : OverlayState.utilityPage === "bluetooth" ? 2 : 0
+    readonly property int pageIndex: ["notifications", "wifi", "bluetooth", "cast"]
+        .indexOf(OverlayState.utilityPage)
     focus: OverlayState.utilityCenterVisible
     Keys.onEscapePressed: OverlayState.hideUtilityCenter()
 
@@ -90,6 +90,16 @@ Item {
                 width: pageViewport.width
                 height: pageViewport.height
                 x: (2 - root.pageIndex) * pageViewport.width
+
+                Behavior on x {
+                    MotionAnimation {}
+                }
+            }
+
+            CastPanel {
+                width: pageViewport.width
+                height: pageViewport.height
+                x: (3 - root.pageIndex) * pageViewport.width
 
                 Behavior on x {
                     MotionAnimation {}

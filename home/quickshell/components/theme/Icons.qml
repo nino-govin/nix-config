@@ -79,6 +79,7 @@ Singleton {
     readonly property string screenShare: "󰄘"
     readonly property string batteryHealth: "󰗶"
     readonly property string display: "󰍹"
+    readonly property string displays: "󰍺"
     readonly property string plug: "󰚥"
     readonly property string battery: "󰁹"
     readonly property string search: "󰍉"

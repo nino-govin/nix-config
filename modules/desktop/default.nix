@@ -6,6 +6,7 @@
     ./greeter.nix
     ./fonts.nix
     ./clawd.nix
+    ./cast.nix
   ];
 
   environment.systemPackages = with pkgs; [

@@ -12,7 +12,8 @@ Rectangle {
     readonly property var pages: [
         { page: "notifications", icon: Icons.notifications, label: "Notifications" },
         { page: "wifi", icon: Icons.wifi, label: "Wi-Fi" },
-        { page: "bluetooth", icon: Icons.bluetooth, label: "Bluetooth" }
+        { page: "bluetooth", icon: Icons.bluetooth, label: "Bluetooth" },
+        { page: "cast", icon: Icons.screenShare, label: "Cast" }
     ]
     readonly property real padding: 3
     readonly property real innerWidth: width - padding * 2

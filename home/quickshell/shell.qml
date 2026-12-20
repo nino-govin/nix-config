@@ -11,6 +11,11 @@ import "widgets/clawd"
 import "widgets/statusbar"
 
 ShellRoot {
+    id: shellRoot
+
+    readonly property var desktopScreens: Quickshell.screens
+        .filter(screen => screen.name !== CastService.virtualOutput)
+
     Component.onCompleted: {
         ThemeExportService.initialize();
         GreeterSyncService.sync();
@@ -49,6 +54,13 @@ ShellRoot {
             && OverlayState.utilityPage === "bluetooth"
     }
 
+    Binding {
+        target: CastService
+        property: "discoveryRequested"
+        value: OverlayState.utilityCenterVisible
+            && OverlayState.utilityPage === "cast"
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -64,7 +76,7 @@ ShellRoot {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: shellRoot.desktopScreens
 
         WallpaperPickerWindow {}
     }
@@ -72,19 +84,19 @@ ShellRoot {
     SettingsWindow {}
 
     Variants {
-        model: Quickshell.screens
+        model: shellRoot.desktopScreens
 
         WorkspaceOverviewWindow {}
     }
 
     Variants {
-        model: Quickshell.screens
+        model: shellRoot.desktopScreens
 
         FloatingWidgetLayer {}
     }
 
     Variants {
-        model: Quickshell.screens
+        model: shellRoot.desktopScreens
 
         ScreenOverlay {}
     }
@@ -108,7 +120,7 @@ ShellRoot {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: shellRoot.desktopScreens
 
         StatusBar {}
     }

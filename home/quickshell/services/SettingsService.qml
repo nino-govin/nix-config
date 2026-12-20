@@ -123,6 +123,7 @@ Singleton {
         magnifierRuler: true,
         keycastAllKeys: false,
         keycastShowClicks: true,
+        castMode: "mirror",
 
         // Integrations
         terminalIntegration: false,
@@ -266,6 +267,7 @@ Singleton {
     property bool magnifierRuler: defaults.magnifierRuler
     property bool keycastAllKeys: defaults.keycastAllKeys
     property bool keycastShowClicks: defaults.keycastShowClicks
+    property string castMode: defaults.castMode
 
     // Integrations
     property bool terminalIntegration: defaults.terminalIntegration
@@ -478,6 +480,9 @@ Singleton {
         case "magnifierPlacement":
             return validChoice(value, ["beside", "centered"])
                 ? value : defaults.magnifierPlacement;
+        case "castMode":
+            return validChoice(value, ["mirror", "extend"])
+                ? value : defaults.castMode;
         case "magnifierRadius": return Math.round(clamp(value, 80, 400));
         case "magnifierZoom": return Math.round(clamp(value, 1.5, 16) * 100) / 100;
         case "magnifierFisheye":

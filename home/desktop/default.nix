@@ -6,5 +6,6 @@
     ./power.nix
     ./osu-editor.nix
     ./scripts.nix
+    ./cast.nix
   ];
 }

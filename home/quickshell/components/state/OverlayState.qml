@@ -493,6 +493,15 @@ Singleton {
         function toggle(): void {
             root.toggleUtilityCenter();
         }
+
+        function showPage(page: string): void {
+            root.utilityPage = page;
+            root.show(root.utilityCenter);
+        }
+
+        function getVisible(): bool {
+            return root.utilityCenterVisible;
+        }
     }
 
     IpcHandler {

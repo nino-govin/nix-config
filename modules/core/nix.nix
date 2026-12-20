@@ -4,13 +4,18 @@
   nixpkgs.config.allowUnfree = true;
 
   nixpkgs.overlays = [
-    (final: prev: {
-      claude-code =
-        (import inputs.nixpkgs-unstable {
+    (
+      final: prev:
+      let
+        unstable = import inputs.nixpkgs-unstable {
           system = prev.stdenv.hostPlatform.system;
           config.allowUnfree = true;
-        }).claude-code;
-    })
+        };
+      in
+      {
+        inherit (unstable) claude-code xdg-desktop-portal-hyprland;
+      }
+    )
   ];
 
   nix.settings = {

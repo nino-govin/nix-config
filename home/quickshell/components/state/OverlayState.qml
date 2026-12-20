@@ -29,6 +29,7 @@ Singleton {
     property string settingsOutputName: ""
     property int settingsRequestSerial: 0
     property bool statusBarHovered: false
+    property bool statusBarHidden: false
     property string osdKind: "volume"
     property bool osdVisible: false
     property string pendingLockOsd: ""
@@ -426,6 +427,19 @@ Singleton {
                 root.show(root.controlCenter);
             else if (!root.controlCenterVisible)
                 root.activeOverlay = "";
+        }
+    }
+
+    IpcHandler {
+        target: "statusbar"
+
+        function hide(): void {
+            root.statusBarHovered = false;
+            root.statusBarHidden = true;
+        }
+
+        function unhide(): void {
+            root.statusBarHidden = false;
         }
     }
 

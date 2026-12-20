@@ -158,13 +158,14 @@ hl.window_rule({ match = { class = "^pavucontrol$" },          float = true })
 hl.window_rule({ match = { class = "^nm-connection-editor$" }, float = true })
 hl.window_rule({ match = { title = "^Picture-in-Picture$" },   float = true, pin = true })
 hl.window_rule({ match = { class = "^jetbrains-", title = "^win" }, no_focus = true, no_initial_focus = true, no_anim = true })
-hl.window_rule({ match = { class = "^osu!\\.exe$", title = "^osu!$" }, no_anim = true, immediate = true })
+-- osu!stable tourne via umu/Proton : la classe X11 est steam_app_0 (pas osu!.exe)
+hl.window_rule({ match = { class = "^steam_app_0$", title = "^osu!$" }, no_anim = true, immediate = true })
+-- Dialogues WinForms de l'éditeur : flottants, centrés, taille native (pas de size forcée)
 hl.window_rule({
   match = {
-    class = "^osu!\\.exe$",
-    title = "Setup|Timing|Design|Options|Compose",
+    class = "^steam_app_0$",
+    title = "^(Timing and Control Points)$",
   },
   float  = true,
   center = true,
-  size   = "800 600",
 })

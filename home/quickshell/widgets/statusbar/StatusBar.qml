@@ -48,6 +48,7 @@ PanelWindow {
     }
 
     screen: targetScreen
+    visible: !OverlayState.statusBarHidden
     color: "transparent"
     implicitHeight: SettingsService.statusBarAutoHide && !autoHideRevealed
         ? peekHeight : fullHeight

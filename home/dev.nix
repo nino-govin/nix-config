@@ -4,6 +4,7 @@
   home.packages = with pkgs; [
     claude-code
     nixfmt
+    bubblewrap
     gh
     glab
     python3

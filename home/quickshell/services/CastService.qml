@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import QtQuick
 
 Singleton {
@@ -25,6 +26,15 @@ Singleton {
     readonly property bool casting: streamUnit !== "" || starting
     readonly property bool discovering: discoveryRequested && !casting
     readonly property bool daemonWanted: starting || discovering
+    readonly property var tvSink: casting
+        ? Pipewire.nodes.values.find(node => node.isSink && !node.isStream
+            && node.name.startsWith("gnome_network_displays_")) || null
+        : null
+
+    onTvSinkChanged: {
+        if (tvSink)
+            Pipewire.preferredDefaultAudioSink = tvSink;
+    }
 
     onDaemonWantedChanged: {
         daemonControl.command = ["systemctl", "--user", daemonWanted ? "start" : "stop", daemonUnit];

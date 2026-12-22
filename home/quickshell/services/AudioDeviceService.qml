@@ -136,7 +136,7 @@ Singleton {
                 continue;
             const entry = route ? Object.assign({}, route) : {
                 key: props["node.name"],
-                label: props["node.description"] || props["node.nick"] || props["node.name"],
+                label: String(props["node.description"] || props["node.nick"] || props["node.name"]),
                 kind: kindOf("", props["device.api"], props["device.icon-name"] || "")
             };
             entry.nodeId = object.id;

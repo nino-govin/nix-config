@@ -3,9 +3,8 @@
 let
   picker = pkgs.writeShellScript "cast-share-picker" ''
     target="/run/user/$(${pkgs.coreutils}/bin/id -u)/cast-target"
-    if [ -s "$target" ]; then
+    if [ -n "$(${pkgs.findutils}/bin/find "$target" -newermt '-2 minutes' -size +0 2>/dev/null)" ]; then
       output=$(${pkgs.coreutils}/bin/cat "$target")
-      ${pkgs.coreutils}/bin/rm -f "$target"
       echo "[SELECTION]/screen:$output"
       exit 0
     fi

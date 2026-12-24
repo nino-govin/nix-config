@@ -14,7 +14,7 @@ let
       mkdir -p "$sessions"
 
       alive() {
-        [ "$1" -gt 0 ] && [[ "$(cat "/proc/$1/comm" 2>/dev/null)" == *claude* ]]
+        [ "$1" -gt 0 ] && [[ "$(readlink "/proc/$1/exe" 2>/dev/null)" == *claude* ]]
       }
 
       aggregate() {
@@ -108,13 +108,13 @@ let
       pid=$PPID
       while [ "$pid" -gt 1 ]; do
         comm=$(cat "/proc/$pid/comm" 2>/dev/null) || break
-        case "$comm" in
-          *claude*) [ "$claude_pid" -eq 0 ] && claude_pid=$pid ;;
-          *kitty*)
-            kitty_pid=$pid
-            break
-            ;;
-        esac
+        if [ "$claude_pid" -eq 0 ] && alive "$pid"; then
+          claude_pid=$pid
+        fi
+        if [[ "$comm" == *kitty* ]]; then
+          kitty_pid=$pid
+          break
+        fi
         stat=$(cat "/proc/$pid/stat" 2>/dev/null) || break
         read -r _ pid _ <<<"''${stat##*) }"
       done

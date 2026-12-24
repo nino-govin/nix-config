@@ -132,7 +132,7 @@ Singleton {
 
     Timer {
         id: refreshTimer
-        interval: 2000
+        interval: BatteryService.pollInterval(2000)
         running: true
         repeat: true
         onTriggered: {

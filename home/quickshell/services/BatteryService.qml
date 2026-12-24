@@ -8,6 +8,7 @@ Singleton {
     id: root
 
     property bool available: false
+    property bool panelOpen: false
     property int percent: 0
     property string status: "Unknown"
     property bool acOnline: false
@@ -19,6 +20,7 @@ Singleton {
     property bool energyUnits: false
     property int cycleCount: 0
     readonly property real level: percent / 100
+    readonly property bool relaxed: available && !acOnline && !panelOpen
     readonly property bool charging: status === "Charging"
     readonly property bool discharging: status === "Discharging"
     readonly property real healthPercent: chargeDesign > 0
@@ -50,6 +52,10 @@ Singleton {
         if (percent > 20) return "󰁼";
         if (percent > 10) return "󰁻";
         return "󰁺";
+    }
+
+    function pollInterval(base: int): int {
+        return relaxed ? Math.max(base, 10000) : base;
     }
 
     function formatDuration(minutes: int): string {
@@ -118,7 +124,7 @@ Singleton {
     }
 
     Timer {
-        interval: 5000
+        interval: root.pollInterval(5000)
         running: true
         repeat: true
         onTriggered: {

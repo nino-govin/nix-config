@@ -125,7 +125,7 @@ If the Quickshell greeter breaks, pick the `tuigreet` specialisation in the boot
 │   └── hardware-configuration.nix
 ├── modules/                      # NixOS (system) modules
 │   ├── core/                     # boot, nix settings + overlays, locale, networking, users, security
-│   ├── hardware/                 # nvidia, power (auto-cpufreq, power profiles), audio, bluetooth
+│   ├── hardware/                 # nvidia, power (auto-cpufreq, power profiles), msi-ec, audio, bluetooth
 │   ├── desktop/                  # Hyprland + portals, greetd/Quickshell greeter, fonts, Clawd hooks, desktop CLI tools
 │   ├── services/                 # ollama + AI tools, gaming, docker, nix-ld
 │   └── packages.nix              # base CLI tools available to every user (and root)
@@ -174,7 +174,11 @@ Quickshell (`PowerProfileService.qml`) runs `~/.local/bin/set-power-profile <mod
 2. stores the mode in `~/.local/share/power-profile`,
 3. applies the refresh rate and visual effects through `hyprctl eval`.
 
-The `adaptive-refresh-rate` user timer runs every 10 s and switches between 240 Hz and 60 Hz depending on the charger (it only touches the monitor when the rate has to change), but only in the `balanced` profile and never while osu!/wine is running. auto-cpufreq also limits battery charge to 20–80 %.
+The `adaptive-refresh-rate` user timer runs every 10 s and switches between 240 Hz and 60 Hz depending on the charger in the `balanced` profile (never while osu!/wine is running), and enforces the fixed rate of the two other profiles. It only touches the monitor when the rate has to change. `power-profile-restore` reapplies the saved profile at login. On battery, Quickshell polls at most every 10 s unless a panel is open (`BatteryService.pollInterval`).
+
+`modules/hardware/msi-ec.nix` loads the upstream `msi-ec` driver, because the in-kernel one does not know this laptop's firmware. It exposes the charge limit (`/sys/class/power_supply/BAT1/charge_control_end_threshold`) and the shift, fan and super battery modes (`/sys/devices/platform/msi-ec/`). Nothing is set by default: the auto-cpufreq charge thresholds do not support MSI.
+
+Ollama is not started at boot, since it wakes the dGPU: run `sudo systemctl start ollama` when needed.
 </details>
 
 <details>

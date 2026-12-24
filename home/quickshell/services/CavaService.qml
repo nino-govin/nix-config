@@ -7,6 +7,7 @@ import QtQuick
 Singleton {
     id: root
 
+    property bool active: false
     property int barCount: 24
     property real amplitudeMultiplier: 1.75
     // Keep barCount aligned with cava-raw.conf's bars value.
@@ -14,9 +15,10 @@ Singleton {
     readonly property string configPath: Qt.resolvedUrl("cava-raw.conf")
         .toString().replace("file://", "")
 
+    onActiveChanged: cavaProcess.running = active
+
     Process {
         id: cavaProcess
-        running: true
         command: ["cava", "-p", root.configPath]
         stdout: SplitParser {
             onRead: data => {
@@ -30,13 +32,15 @@ Singleton {
             }
         }
         onExited: {
-            restartTimer.restart();
+            root.bars = Array(root.barCount).fill(0);
+            if (root.active)
+                restartTimer.restart();
         }
     }
 
     Timer {
         id: restartTimer
         interval: 2000
-        onTriggered: cavaProcess.running = true
+        onTriggered: cavaProcess.running = root.active
     }
 }

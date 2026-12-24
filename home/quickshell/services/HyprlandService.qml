@@ -5,6 +5,8 @@ import Quickshell.Hyprland
 import QtQuick
 
 Singleton {
+    id: root
+
     readonly property bool available: true
     readonly property bool windowsReady: true
 
@@ -49,6 +51,12 @@ Singleton {
     function focusPid(pid: int): void {
         Hyprland.dispatch("hl.dsp.focus({ window = \"pid:" + pid + "\" })");
     }
+
+    readonly property bool hasOrphanWindows: Hyprland.toplevels.values
+        .some(toplevel => !toplevel.workspace)
+
+    onHasOrphanWindowsChanged: if (hasOrphanWindows) refreshDelay.restart()
+    Component.onCompleted: refreshDelay.restart()
 
     Connections {
         target: Hyprland

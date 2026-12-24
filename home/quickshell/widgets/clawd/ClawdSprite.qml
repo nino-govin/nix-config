@@ -106,7 +106,6 @@ Item {
             : Qt.rect(0, 0, 0, 0)
         smooth: false
         mipmap: false
-        cache: false
         mirror: root.mirrored
     }
 

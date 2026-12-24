@@ -36,6 +36,27 @@ ShellRoot {
     }
 
     Binding {
+        target: CavaService
+        property: "active"
+        value: OverlayState.controlCenterVisible
+    }
+
+    Binding {
+        target: BatteryService
+        property: "panelOpen"
+        value: OverlayState.activeOverlay !== ""
+    }
+
+    Connections {
+        target: BatteryService
+
+        function onAcOnlineChanged(): void {
+            if (!BatteryService.acOnline)
+                IdleInhibitService.resume();
+        }
+    }
+
+    Binding {
         target: MagnifierService
         property: "locked"
         value: LockState.locked

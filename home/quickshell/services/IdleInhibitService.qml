@@ -16,6 +16,11 @@ Singleton {
         toggler.running = true;
     }
 
+    function resume(): void {
+        toggler.command = ["systemctl", "--user", "start", "hypridle.service"];
+        toggler.running = true;
+    }
+
     Process {
         id: checker
         command: ["systemctl", "--user", "is-active", "hypridle.service"]
@@ -30,7 +35,7 @@ Singleton {
     }
 
     Timer {
-        interval: 5000
+        interval: BatteryService.pollInterval(5000)
         running: true
         repeat: true
         triggeredOnStart: true

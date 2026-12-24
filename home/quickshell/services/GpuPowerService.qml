@@ -32,7 +32,7 @@ Singleton {
     }
 
     Timer {
-        interval: 3000
+        interval: BatteryService.pollInterval(3000)
         running: true
         repeat: true
         onTriggered: {

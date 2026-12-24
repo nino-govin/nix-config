@@ -23,4 +23,15 @@ in
   ];
 
   boot.kernelModules = [ "msi-ec" ];
+
+  systemd.services.battery-charge-limit = {
+    description = "Limit battery charge to 80 %";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-modules-load.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = "echo 80 > /sys/class/power_supply/BAT1/charge_control_end_threshold";
+  };
 }

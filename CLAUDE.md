@@ -24,7 +24,7 @@ New files must be `git add`ed before building (flakes only see tracked files).
 **System modules** (`modules/`, each folder has a `default.nix` import list):
 
 - `core/`: boot (systemd-boot, timeout 0, 3 generations), `nix.nix` (unfree, flakes, GC, `claude-code` overlay from nixpkgs-unstable), locale, networking (Tailscale), users, security
-- `hardware/`: `nvidia.nix` (PRIME offload, async module loading via udev, `fbdev=0`, defines `nvidiaOffloadEnv` module arg), `power.nix` (auto-cpufreq, `power-profile-apply` root script + NOPASSWD sudo rule, NVMe/VMD kernel params), `msi-ec.nix` (upstream EC driver pinned: charge limit, shift/fan modes), audio, bluetooth
+- `hardware/`: `nvidia.nix` (PRIME offload, async module loading via udev, `fbdev=0`, defines `nvidiaOffloadEnv` module arg), `power.nix` (auto-cpufreq, `power-profile-apply` root script + NOPASSWD sudo rule, NVMe/VMD kernel params), `msi-ec.nix` (upstream EC driver pinned: shift/fan modes, `battery-charge-limit` service at 80 %), audio, bluetooth
 - `desktop/`: display (Hyprland, portals, session vars), greeter (Quickshell greeter, `tuigreet` specialisation fallback), fonts, desktop CLI tools called by binds/Quickshell
 - `services/`: ai (ollama-cuda, started manually), gaming (Steam, osu! wrapped with `nvidiaOffloadEnv`), virtualisation (docker), nix-ld
 - `packages.nix`: base CLI tools

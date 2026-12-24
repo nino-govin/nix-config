@@ -176,7 +176,7 @@ Quickshell (`PowerProfileService.qml`) runs `~/.local/bin/set-power-profile <mod
 
 The `adaptive-refresh-rate` user timer runs every 10 s and switches between 240 Hz and 60 Hz depending on the charger in the `balanced` profile (never while osu!/wine is running), and enforces the fixed rate of the two other profiles. It only touches the monitor when the rate has to change. `power-profile-restore` reapplies the saved profile at login. On battery, Quickshell polls at most every 10 s unless a panel is open (`BatteryService.pollInterval`).
 
-`modules/hardware/msi-ec.nix` loads the upstream `msi-ec` driver, because the in-kernel one does not know this laptop's firmware. It exposes the charge limit (`/sys/class/power_supply/BAT1/charge_control_end_threshold`) and the shift, fan and super battery modes (`/sys/devices/platform/msi-ec/`). Nothing is set by default: the auto-cpufreq charge thresholds do not support MSI.
+`modules/hardware/msi-ec.nix` loads the upstream `msi-ec` driver, because the in-kernel one does not know this laptop's firmware. It exposes the charge limit (`/sys/class/power_supply/BAT1/charge_control_end_threshold`) and the shift, fan and super battery modes (`/sys/devices/platform/msi-ec/`). The `battery-charge-limit` service sets the limit to 80 % at boot (charging resumes below 70 %), because the auto-cpufreq charge thresholds do not support MSI. For a full charge, write `100` to the threshold file; `sudo systemctl restart battery-charge-limit` or a reboot restores 80 %.
 
 Ollama is not started at boot, since it wakes the dGPU: run `sudo systemctl start ollama` when needed.
 </details>
